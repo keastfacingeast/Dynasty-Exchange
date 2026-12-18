@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Dynasty Exchange</title>
-<meta name="description" content="A dynasty fantasy football stock market for any Sleeper league, priced with KeepTradeCut values.">
+<meta name="description" content="A dynasty fantasy football stock market for any Sleeper league, priced with FantasyCalc values.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
@@ -147,13 +147,13 @@ tr.taken td{opacity:.4;text-decoration:line-through}tr.mine td{background:light-
 <div class="grid2">
 <div>
 <h2 id="pTitle">Holdings</h2>
-<p class="sub">Every player priced at today's KeepTradeCut <span class="fmtx">superflex</span> value. Tap a name for the full chart.</p>
+<p class="sub">Every player priced at today's FantasyCalc <span class="fmtx">superflex</span> value. Tap a name for the full chart.</p>
 <div id="holdings"></div>
 </div>
 <div>
 <div class="window" id="window"></div>
 <div class="card" style="margin-bottom:16px"><h3 style="font-size:20px">Roster spots</h3><div id="roster"></div></div>
-<div class="card"><h3 style="font-size:20px">Allocation</h3><p class="small mute">KeepTradeCut value in your best lineup versus your bench, by position</p><div class="bars" id="alloc"></div></div>
+<div class="card"><h3 style="font-size:20px">Allocation</h3><p class="small mute">FantasyCalc value in your best lineup versus your bench, by position</p><div class="bars" id="alloc"></div></div>
 <div class="card" style="margin-top:16px"><h3 style="font-size:20px">Best lineup and weak spots</h3><p class="small mute">Your highest-scoring lineup on this season's points per game (projected from value for players with under 3 games), and how each slot compares across the league</p>
 <table style="margin-top:8px"><thead><tr><th>Slot</th><th>Player</th><th class="n">PPG</th></tr></thead><tbody id="lineup"></tbody></table>
 <div id="weak" class="wks"></div></div>
@@ -226,7 +226,7 @@ td.weak{color:var(--dn);font-weight:600}td.strong{color:var(--up);font-weight:60
 </style>
 <section id="v-trade" hidden>
 <h2>Trade analyzer</h2>
-<p class="sub">Add what you'd give and what you'd want back. The analyzer estimates fairness from KeepTradeCut values, finds the teams that need what you're selling, and suggests what to ask for, leaning toward young players and picks.</p>
+<p class="sub">Add what you'd give and what you'd want back. The analyzer estimates fairness from FantasyCalc values, finds the teams that need what you're selling, and suggests what to ask for, leaning toward young players and picks.</p>
 <div class="grid2">
 <div>
 <div class="card tside"><h3>You give</h3><select id="gAdd" aria-label="Add a player or pick you give"></select><ul class="tl" id="gList"></ul><div class="tot" id="gTot"></div></div>
@@ -244,7 +244,7 @@ td.weak{color:var(--dn);font-weight:600}td.strong{color:var(--up);font-weight:60
 <p class="small mute">Ranks come from each team's best lineup on this season's points per game: QB includes the Superflex spot (1 = strongest, red = bottom four). Weak spots list slots more than 1.5 points a game below the league median.</p>
 <div class="scroll"><table><thead><tr><th>Team</th><th>Type</th><th class="n">Record</th><th class="n">QB</th><th class="n">RB</th><th class="n">WR</th><th class="n">TE</th><th class="n">Flex</th><th>Weak spots</th></tr></thead><tbody id="lmap"></tbody></table></div>
 <h3 style="font-size:22px;margin-top:30px">Trading partner profiles</h3>
-<p class="small mute">Every completed trade in this league since 2025, scored with today's KeepTradeCut values. "Message first" ranks who is most likely to buy what you're selling: active traders, veteran buyers and pick sellers on contending or bubble teams.</p>
+<p class="small mute">Every completed trade in this league since 2025, scored with today's FantasyCalc values. "Message first" ranks who is most likely to buy what you're selling: active traders, veteran buyers and pick sellers on contending or bubble teams.</p>
 <div id="profiles" class="profs"></div>
 <h3 style="font-size:22px;margin-top:30px">Projected draft order</h3>
 <p class="small mute">2027 follows max points for (lowest picks first). 2028 and 2029 blend today's max PF per game with a projected lineup: each player's value is aged forward a year or two (RBs fade fastest after 26), turned into points per game using this season's value-to-scoring curve, and slotted into your league's starting lineup.</p>
@@ -286,11 +286,11 @@ td.weak{color:var(--dn);font-weight:600}td.strong{color:var(--up);font-weight:60
 </style>
 <section id="v-grades" hidden>
 <h2>Who trades best</h2>
-<p class="sub">Every completed trade this season and last, valued two ways with KeepTradeCut <span class="fmtx">superflex</span> values: the value at the time of the trade, and the value of the same trade today. Teams are ranked by today's value. Bigger single pieces count for more, the way KTC weighs them.</p>
+<p class="sub">Every completed trade this season and last, valued two ways with FantasyCalc <span class="fmtx">superflex</span> values: the value at the time of the trade, and the value of the same trade today. Teams are ranked by today's value. Bigger single pieces count for more, the way trade calculators weigh them.</p>
 <div id="lb" class="lb"></div>
 <div class="filters"><select id="gTeam" aria-label="Show trades for"></select><select id="gSort" aria-label="Sort trades"><option value="new">Newest first</option><option value="swing">Biggest swing since</option><option value="lop">Most lopsided today</option></select></div>
 <div id="tcards"></div>
-<p class="small mute" style="margin-top:10px">How values are set: players use their KTC value on the trade date and today. Startup-draft picks traded before or during the startup count as the player they became, at that player's value on the trade date. 2026 rookie picks traded in 2025 use the 2027 mid-round pick's value one year later as a stand-in, since KTC no longer lists 2026 picks; today they count as the player drafted. 2027 and 2028 picks use KTC's mid-round value then and their projected slot value now. Players KTC doesn't list (such as kickers) count as zero.</p>
+<p class="small mute" style="margin-top:10px">How values are set: <span id="gHow">the value at the time of a trade comes from the price history this site saves every day, plus FantasyCalc's 30-day trend for the month before the first save. Trades older than that use the earliest saved value.</span> Used draft picks count as the player drafted; future picks use the mid-round value then and their projected slot value now. Players FantasyCalc doesn't list (such as kickers) count as zero.</p>
 </section>
 
 <section id="v-draft" hidden>
@@ -375,7 +375,7 @@ footer a{color:inherit}
 </div>
 </div>
 
-<footer><div class="wrap" id="foot">Prices: KeepTradeCut <span class="fmtx">superflex</span> dynasty values. League data: Sleeper. Ratings are a simple model of age, price momentum and production versus price, not advice.</div></footer>
+<footer><div class="wrap" id="foot">Prices: FantasyCalc <span class="fmtx">superflex</span> dynasty values. League data: Sleeper. Ratings are a simple model of age, price momentum and production versus price, not advice.</div></footer>
 
 <script>
 {
@@ -491,7 +491,7 @@ function rate(p){
   if(p.r_)return p.r_;
   const f=p.n.split(' ')[0],peak=PEAK[p.pos]||30,age=p.age||0;
   let r;
-  if(!p.v)r={s:'HOLD',sc:0,t:'Not on the KeepTradeCut board. A free lottery ticket at best.'};
+  if(!p.v)r={s:'HOLD',sc:0,t:'Not on the FantasyCalc board. A free lottery ticket at best.'};
   else{
     let gap=p.prodPct!=null?p.prodPct-p.valPct:0;
     if(gap<0&&(p.x===0||p.x===1||p.gp<8))gap*=.35;
@@ -695,11 +695,6 @@ function evalT(give,get){
   const A=eff(give),B=eff(get),raw=L=>L.reduce((s,a)=>s+aVal(a),0);
   return{A,B,rA:raw(give),rB:raw(get),d:B-A,r:(B-A)/Math.max(A,B,1)};
 }
-function ktcUrl(give,get){
-  const id=a=>a.type==='k'?(D.picks.find(x=>x.n===a.name)||{}).k:player(a.id).k;
-  const g=give.map(id),r=get.map(id);
-  return{url:`https://keeptradecut.com/trade-calculator?var=5&pickVal=0&teamOne=${g.filter(Boolean).join('%7C')}&teamTwo=${r.filter(Boolean).join('%7C')}&format=2&isStartup=0&tep=0`,miss:[...g,...r].some(x=>!x)};
-}
 function sideOpts(t,label){
   const ps=t.pl.filter(p=>p.v>0).map(p=>`<option value="p:${esc(p.id)}">${esc(p.n)} · ${esc(p.pos)} · ${fmt(p.v)}</option>`).join('');
   const ks=t.picks.filter(p=>p.v>0).map((p,i)=>`<option value="k:${i}">${p.s} ${ord(p.r)} (#${p.slot}) · ${p.own?'own':'from '+esc(p.from)} · ${fmt(p.v)}</option>`).join('');
@@ -732,10 +727,9 @@ function trade(){
     const r=e.r,head=!T.get.length?'Now pick a return':Math.abs(r)<=.05?'Fair trade':r>0?'You win this trade':'You overpay';
     const det=!T.get.length?'Add what you want back, or load one of the suggested offers.':Math.abs(r)<=.05?`Within ${fmt(Math.abs(e.d))} after the stud adjustment. Close enough to send.`:r>0?`You come out about ${fmt(e.d)} ahead after the stud adjustment. Expect them to counter.`:`You give up about ${fmt(-e.d)} more than you get. Ask them to add a piece around that value.`;
     const pos=Math.max(2,Math.min(98,50+r*150));
-    const k=ktcUrl(T.give,T.get);
     const ri=rosterInfo(me),net=T.get.filter(a=>a.type==='p').length-T.give.filter(a=>a.type==='p').length,need=net-ri.open;
   const rw=need>0?`<p style="margin-top:6px"><b>Roster check:</b> you'd need to clear ${need} spot${need>1?'s':''}. First to cut: ${ri.cut.slice(0,need+1).map(p=>esc(p.n)).join(', ')}.</p>`:'';
-  V.innerHTML=`<b>${head}</b><p>${det}</p>${rw}${T.get.length?`<div class="meter" aria-hidden="true"><span></span><i style="left:calc(${pos}% - 2px)"></i></div><p class="small">Left: you overpay · Right: you win</p>`:''}<div class="row">${T.get.length?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(k.url)}" target="_blank" rel="noopener">Check in KTC</a>`:''}<button class="btn ghost" type="button" id="tClear">Clear</button></div><p class="small" style="margin-top:8px;opacity:.8">Estimate: bigger single pieces count for more, the way KTC's value adjustment works, but the numbers won't match KTC exactly.${k.miss?' Some pieces aren\'t in KTC and are left out of the link.':''}</p>`;
+  V.innerHTML=`<b>${head}</b><p>${det}</p>${rw}${T.get.length?`<div class="meter" aria-hidden="true"><span></span><i style="left:calc(${pos}% - 2px)"></i></div><p class="small">Left: you overpay · Right: you win</p>`:''}<div class="row"><button class="btn ghost" type="button" id="tClear">Clear</button></div><p class="small" style="margin-top:8px;opacity:.8">Estimate: bigger single pieces count for more, so two quarters don't buy a dollar.</p>`;
     $('#tClear').onclick=()=>{T.give=[];T.get=[];trade()};
   }
   partnerPanel();buyers();
@@ -940,12 +934,13 @@ function gradeTrades(){
 }
 const letter=v=>v>=2000?'A+':v>=1000?'A':v>=400?'B':v>-400?'C':v>-1000?'D':'F';
 function gradesTab(){
+  const gh=$('#gHow');if(gh)gh.textContent=D.histSince?`the value at the time of a trade comes from the price history this site has saved every day since ${D.histSince}, plus FantasyCalc's 30-day trend for the month before. Trades older than that use the earliest saved value.`:`FantasyCalc only publishes the last 30 days, so trades from the past month use the value on the trade date and older trades use the value from 30 days ago. Turn on history storage to grade future trades on their trade-date value.`;
   const G=gradeTrades(),S={};
   for(const t of LG.teams)S[t.rid]={t,n:0,eT:0,eN:0};
   for(const x of G)for(const s of x.sides){const z=S[s.rid];if(!z)continue;z.n++;z.eT+=s.edgeT;z.eN+=s.edgeN}
   const L=Object.values(S).sort((a,b)=>b.eN-a.eN);
   const sg=v=>(v>=0?'+':'')+fmt(v);
-  $('#lb').innerHTML=`<div class="lbr lbh"><span>#</span><span>Team</span><span class="n">Grade and value<br>at time of trade</span><span class="n">Grade and value<br>of trades today</span></div>`+L.map((z,i)=>`<div class="lbr${z.t===me?' me':''}"><span class="mute">${i+1}</span><span><b>${esc(z.t.name)}</b><small>${z.n} trade${z.n===1?'':'s'}${z.n?` · ${z.eN-z.eT>=0?'gained':'lost'} ${fmt(Math.abs(z.eN-z.eT))} in value since`:''}</small></span><span class="gv">${z.n?`<b>${letter(z.eT/z.n)}</b><span class="${cl(z.eT)}">${sg(z.eT)}</span>`:'<span class="mute">No trades</span>'}</span><span class="gv">${z.n?`<b>${letter(z.eN/z.n)}</b><span class="${cl(z.eN)}">${sg(z.eN)}</span>`:''}</span></div>`).join('')+`<p class="small mute">Value is the KTC value a team received minus what it gave up, added across all its trades. Grades use the average per trade: A+ is +2,000 or more, A +1,000, B +400, C within ±400, D −400, F −1,000 or worse.</p>`;
+  $('#lb').innerHTML=`<div class="lbr lbh"><span>#</span><span>Team</span><span class="n">Grade and value<br>at time of trade</span><span class="n">Grade and value<br>of trades today</span></div>`+L.map((z,i)=>`<div class="lbr${z.t===me?' me':''}"><span class="mute">${i+1}</span><span><b>${esc(z.t.name)}</b><small>${z.n} trade${z.n===1?'':'s'}${z.n?` · ${z.eN-z.eT>=0?'gained':'lost'} ${fmt(Math.abs(z.eN-z.eT))} in value since`:''}</small></span><span class="gv">${z.n?`<b>${letter(z.eT/z.n)}</b><span class="${cl(z.eT)}">${sg(z.eT)}</span>`:'<span class="mute">No trades</span>'}</span><span class="gv">${z.n?`<b>${letter(z.eN/z.n)}</b><span class="${cl(z.eN)}">${sg(z.eN)}</span>`:''}</span></div>`).join('')+`<p class="small mute">Value is the FantasyCalc value a team received minus what it gave up, added across all its trades. Grades use the average per trade: A+ is +2,000 or more, A +1,000, B +400, C within ±400, D −400, F −1,000 or worse.</p>`;
   const sel=$('#gTeam'),cur=sel.value;
   sel.innerHTML='<option value="">All teams</option>'+LG.teams.map(t=>`<option value="${t.rid}">${esc(t.name)}</option>`).join('');sel.value=cur||'';
   let T2=G.filter(x=>!sel.value||x.rids.includes(+sel.value));
@@ -1005,8 +1000,8 @@ let cur=null;
 function openP(id){
   const p=player(id),r=rate(p),o=ownerOf[id];cur=p;
   $('#sName').textContent=p.n;
-  $('#sMeta').textContent=`${p.pos} · ${p.tm||'FA'}${p.age?' · age '+p.age:''} · ${o?'Owned by '+o.name:'Free agent'}${p.r?' · KTC #'+p.r+' overall, '+p.pos+p.pr:''}`;
-  $('#sPrice').innerHTML=`<b>${p.v?fmt(p.v):'—'}</b><span class="${cl(p.ch30)}">${pct(p.ch30)} 30 days</span><span class="${cl(p.ch6)}">${pct(p.ch6)} since late June</span>${chip(r)}`;
+  $('#sMeta').textContent=`${p.pos} · ${p.tm||'FA'}${p.age?' · age '+p.age:''} · ${o?'Owned by '+o.name:'Free agent'}${p.r?' · #'+p.r+' overall, '+p.pos+p.pr:''}`;
+  $('#sPrice').innerHTML=`<b>${p.v?fmt(p.v):'—'}</b><span class="${cl(p.ch30)}">${pct(p.ch30)} 30 days</span>${chip(r)}`;
   $('#sWhy').textContent=r.t;
   $('#sTrade').hidden=!o||!p.v;$('#sTrade').textContent=o===me?'Shop him in the trade analyzer':`Ask ${o?o.name:''} for him in a trade`;
   const s=p.s,st=[];
@@ -1015,7 +1010,7 @@ function openP(id){
     if(s[5])st.push(['Snap share',Math.round(s[4]/s[5]*100)+'%']);
     if(p.ppgRank)st.push([p.pos+' scoring rank',ord(p.ppgRank)]);}
   $('#sStats').innerHTML=st.map(x=>`<div><b>${esc(x[1])}</b>${esc(x[0])}</div>`).join('')||'<div>No 2026 stats yet</div>';
-  $('#sFoot').textContent=`Weekly KeepTradeCut ${D.fmt||'superflex'} values since ${D.histStart}. Stats: Sleeper 2026 regular season.`;
+  $('#sFoot').textContent=`FantasyCalc ${D.fmt||'superflex'} values. ${D.histSince?`Prices saved daily since ${D.histSince}; the month before that comes from FantasyCalc's 30-day trend.`:'The chart shows the last 30 days.'} Stats: Sleeper 2026 regular season.`;
   $('#sheet').hidden=false;$('#sX').focus();requestAnimationFrame(draw);
 }
 function draw(){
@@ -1055,9 +1050,9 @@ $('#team').onchange=()=>{me=LG.teams.find(t=>String(t.rid)===$('#team').value);s
 
 /* ---------- loading ---------- */
 const msg=t=>$('#lstat').textContent=t;
-function setLeague(lg){LG=lg;P_reset();teamOptions();renderAll();msg(`${lg.name} · ${lg.teams.length} teams · ${lg.src}. Prices from KeepTradeCut, ${D.ktcAsof||D.asof}.`)}
+function setLeague(lg){LG=lg;P_reset();teamOptions();renderAll();msg(`${lg.name} · ${lg.teams.length} teams · ${lg.src}. Prices from FantasyCalc, ${D.ktcAsof||D.asof}.`)}
 function P_reset(){for(const p of Object.values(P))delete p.r_}
-/* ---------- live data: Sleeper + KeepTradeCut ---------- */
+/* ---------- live data: Sleeper + FantasyCalc ---------- */
 const NM=s=>(s||'').toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').replace(/[^a-z]/g,'');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const SLEEPER='https://api.sleeper.app/v1';
@@ -1066,7 +1061,7 @@ const api=async u=>{const r=await fetch(u);if(!r.ok){let e='';try{e=(await r.jso
 // Sleeper allows browser calls; if that fails (network, ad blocker), go through our own /api/sleeper.
 const sl=async path=>{try{return await api(SLEEPER+path)}catch(e){return api('/api/sleeper?path='+encodeURIComponent(path))}};
 const STEP=7*86400e3;
-const at=(h,start,t)=>{if(!h||!h.length||!start)return 0;const i=Math.floor((t-new Date(start+'T00:00:00').getTime())/STEP);return i<0?0:h[Math.min(i,h.length-1)]||0};
+const at=(h,start,t)=>{if(!h||!h.length||!start)return 0;const i=Math.floor((t-new Date(start+'T00:00:00').getTime())/STEP);return h[Math.max(0,Math.min(i,h.length-1))]||0};
 
 async function buildPack(id){
   msg('Pulling your league from Sleeper…');
@@ -1074,14 +1069,15 @@ async function buildPack(id){
   if(!lg||!lg.league_id)throw new Error('Sleeper doesn\'t know that league ID.');
   const rp=lg.roster_positions||[];
   const sf=rp.includes('SUPER_FLEX')||rp.filter(x=>x==='QB').length>1;
-  msg('Pulling rosters, KeepTradeCut values and player data…');
-  const [us,ro,tp,ktc,pdb,st,fix]=await Promise.all([
+  const ppr=lg.scoring_settings?.rec??1,pprQ=ppr>=1?'1':ppr>0?'0.5':'0';
+  msg('Pulling rosters, FantasyCalc values and player data…');
+  const [us,ro,tp,fc,pdb,st,fix]=await Promise.all([
     sl(`/league/${id}/users`),sl(`/league/${id}/rosters`),sl(`/league/${id}/traded_picks`),
-    api('/api/ktc').catch(e=>({error:e.message})),
+    api(`/api/values?qbs=${sf?2:1}&teams=${lg.total_rosters||12}&ppr=${pprQ}`).catch(e=>({error:e.message})),
     api('/api/players').catch(()=>({players:{}})),
     api('/api/stats?season='+lg.season).catch(()=>({stats:{}})),
     api('static.json').catch(()=>({}))]);
-  if(ktc.error)throw new Error('KeepTradeCut values didn\'t load ('+ktc.error+').');
+  if(fc.error)throw new Error('FantasyCalc values didn\'t load ('+fc.error+').');
   const names=pdb.players||{};
   const played=Math.max(0,...ro.map(r=>(r.settings?.wins||0)+(r.settings?.losses||0)+(r.settings?.ties||0)));
 
@@ -1101,21 +1097,16 @@ async function buildPack(id){
     }))]);
   const trades=hist.flatMap(h=>h.trades).sort((a,b)=>a.t-b.t),drafts=hist.flatMap(h=>h.drafts);
 
-  // Price every KTC player and match them to Sleeper IDs by name and position.
-  const idx={},add=(i,nm,pos)=>{const k=NM(nm)+'|'+pos;(idx[k]=idx[k]||[]).push(i)};
-  for(const [i,m] of Object.entries(names))add(i,m[0],m[1]);
+  // FantasyCalc gives today's value and its 30-day change. Turn that into five weekly points
+  // (four weeks ago -> today) so the charts, momentum and 30-day moves have something to use.
+  // When the site's saved daily history is available, use it; it starts 30 days before the first save.
+  const H=fc.hist,L=H?Math.max(5,...Object.values(H.players).map(a=>a.length)):5;
+  const histStart=H?H.start:(()=>{const d=new Date(Date.now()-28*86400e3);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})();
+  const line=(v,t,saved)=>{if(saved&&saved.length===L)return saved;const s=Math.max(1,v-(t||0)),l=[0,1,2,3,4].map(i=>Math.round(s+(v-s)*i/4));return Array(L-5).fill(l[0]).concat(l)};
   const owned=new Set(ro.flatMap(r=>r.players||[]));
-  const players={},picks=[];let histStart=null;
-  for(const k of ktc.players||[]){
-    const s=(sf?k.sf:k.oq)||k.sf||{};
-    if(k.pos==='RDP'){picks.push({n:k.n,v:s.v,h:s.h||[],k:k.id});continue}
-    if(!histStart&&s.hs&&s.h&&s.h.length>20)histStart=s.hs;
-    let ids=idx[NM(k.n)+'|'+k.pos]||Object.keys(idx).filter(x=>x.startsWith(NM(k.n)+'|')).flatMap(x=>idx[x]);
-    ids=[...ids].sort((a,b)=>(owned.has(b)?1:0)-(owned.has(a)?1:0));
-    const pid=ids[0]||'k'+NM(k.n),nm=names[pid];
-    players[pid]={n:k.n,pos:k.pos,tm:(nm&&nm[2])||k.tm,age:k.age,v:s.v||0,r:s.r,pr:s.pr,h:s.h||[],k:k.id,x:nm?nm[4]:null,inj:nm?nm[5]:''};
-  }
-  histStart=histStart||(ktc.players||[]).map(k=>(sf?k.sf:k.oq)?.hs).find(Boolean)||today();
+  const players={},picks=(fc.picks||[]).map(p=>({n:p.n,v:p.v,h:line(p.v,p.t,H&&H.picks[p.n])}));
+  for(const k of fc.players||[]){const nm=names[k.sid];
+    players[k.sid]={n:k.n,pos:k.pos,tm:(nm&&nm[2])||k.tm,age:k.age??(nm&&nm[3]),v:k.v||0,r:k.r,pr:k.pr,h:line(k.v,k.t,H&&H.players[k.sid]),x:nm?nm[4]:null,inj:nm?nm[5]:''}}
   for(const i of owned)if(!players[i]&&names[i])players[i]={n:names[i][0],pos:names[i][1],tm:names[i][2],age:names[i][3],v:0,h:[],x:names[i][4],inj:names[i][5]};
   for(const [i,s] of Object.entries(st.stats||{}))if(players[i])players[i].s=s;
 
@@ -1142,7 +1133,7 @@ async function buildPack(id){
     users:us.map(u=>({id:u.user_id,dn:u.display_name,tn:u.metadata?.team_name||''})),
     rosters:ro.map(r=>{const t=r.settings||{};return{rid:r.roster_id,o:r.owner_id,p:r.players||[],s:r.starters||[],tx:r.taxi||[],ir:r.reserve||[],w:t.wins||0,l:t.losses||0,pf:(t.fpts||0)+(t.fpts_decimal||0)/100,pa:(t.fpts_against||0)+(t.fpts_against_decimal||0)/100,mx:(t.ppts||0)+(t.ppts_decimal||0)/100}}),tp,wk};
   const nm2={};for(const [i,m] of Object.entries(names))nm2[i]=[m[0],m[1],m[2],m[3]];
-  return{t:Date.now(),asof:today(),ktcAsof:ktc.asof||today(),fmt:sf?'superflex':'1QB',histStart,histStepDays:7,players,picks,names:nm2,league,tradeHist,
+  return{t:Date.now(),asof:today(),ktcAsof:fc.asof||today(),histSince:H?H.since:null,fmt:sf?'superflex':'1QB',histStart,histStepDays:7,players,picks,names:nm2,league,tradeHist,
     statsCols:fix.statsCols||['gp','pts_ppr','tgt','att','snp','tm_snp','rec','rush_yd','rec_yd','pass_yd'],rookiePPG:fix.rookiePPG||null,rookies2027:fix.rookies2027||[]};
 }
 
@@ -1151,7 +1142,7 @@ function applyPack(pk){
   $('#lid').value=pk.league.id;
   LG=fromSnapshot();P_reset();teamOptions();renderAll();
   const age=Math.round((Date.now()-pk.t)/60000);
-  msg(`${LG.name} · ${LG.teams.length} teams · ${pk.fmt} values from KeepTradeCut, ${pk.ktcAsof}. Sleeper data ${age<2?'just now':age<60?age+' min ago':new Date(pk.t).toLocaleString()}.`);
+  msg(`${LG.name} · ${LG.teams.length} teams · ${pk.fmt} values from FantasyCalc, ${pk.ktcAsof}. Sleeper data ${age<2?'just now':age<60?age+' min ago':new Date(pk.t).toLocaleString()}.`);
 }
 // Keep only the newest few leagues in this browser so storage doesn't fill up.
 function savePack(pk){

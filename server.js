@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
-const routes = ['ktc', 'players', 'stats', 'sleeper'];
+const routes = ['values', 'players', 'stats', 'sleeper', 'snapshot'];
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://local');
