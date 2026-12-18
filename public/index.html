@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Dynasty Exchange</title>
+<meta name="description" content="A dynasty fantasy football stock market for any Sleeper league, priced with KeepTradeCut values.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mute:light-dark(#566a80,#93a6bd);--line:light-dark(#e2e9f0,#1e3149);--card:light-dark(#f3f7fb,#10233a);--sky:light-dark(#4fb3e8,#15507c);--skyink:light-dark(#0c2a47,#eaf4fc);--acc:#ff7a1a;--up:light-dark(#0f8a4b,#3fd088);--dn:light-dark(#cf3434,#ff6f6f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Outfit,Inter,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h2{font-size:clamp(24px,4vw,32px);margin:0 0 6px}p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mute{color:var(--mute)}.small{font-size:13px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--sky);color:var(--skyink);padding:22px 0 26px}
+.hero h1{font-size:clamp(34px,6vw,52px)}
+.hero .lead{font-size:17px;margin-top:8px;max-width:62ch}
+.load{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:16px}
+.load label{display:block;font-size:13px;font-weight:600;width:100%}
+.load input{flex:1 1 220px;max-width:340px;height:44px;padding:0 12px;border-radius:10px;border:0;background:light-dark(#fff,#0b1726);color:var(--ink)}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.btn.acc{background:var(--acc);color:#1a0d00}
+#lstat{margin-top:8px;font-size:14px;min-height:1.4em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px}
+.kpi{background:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.22));border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font:600 clamp(24px,4vw,34px)/1.05 Outfit,sans-serif;margin-top:4px}
+.kpi span{font-size:13px}
+.kpi .up{color:light-dark(#075f33,#7af0b2)}.kpi .dn{color:light-dark(#9b1c1c,#ffb0b0)}
+</style>
+<header class="hero">
+<div class="wrap">
+<h1>The Dynasty Exchange</h1>
+<p class="lead" id="greet">Your Sleeper league, priced like a stock market. Loading the trading floor…</p>
+<form class="load" id="lf">
+<label for="lid">Sleeper league ID</label>
+<input id="lid" inputmode="numeric" autocomplete="off" placeholder="e.g. 1312100018441695232">
+<button class="btn" type="submit">Load league</button>
+<button class="btn acc" type="button" id="upd">Refresh data</button>
+<label for="team" style="margin-top:6px">Your team</label>
+<select id="team" class="btn ghost" style="text-align:start;flex:1 1 260px;max-width:420px"></select>
+</form>
+<p id="lstat" role="status"></p>
+<div class="kpis" id="kpis"></div>
+</div>
+</header>
+
+<style>
+.tape{background:var(--ink);color:var(--bg);overflow:hidden;white-space:nowrap;font:600 14px/40px Outfit,sans-serif}
+.tape div{display:inline-block;padding-left:100%;animation:tick 70s linear infinite}
+.tape span{margin-right:28px}.tape .up{color:#3fd088}.tape .dn{color:#ff7d7d}
+@keyframes tick{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.tape{overflow-x:auto}.tape div{padding-left:16px}}
+.paste{background:var(--card);border-bottom:1px solid var(--line);padding:18px 0}
+.paste ol{padding-left:20px;margin:8px 0}
+.paste a{color:inherit;font-weight:600;word-break:break-all}
+.paste textarea{width:100%;min-height:76px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:10px 0}
+.pg label{font-size:13px;font-weight:600}
+</style>
+<div class="tape" aria-label="Biggest 30-day movers"><div id="tape"></div></div>
+
+<style>
+nav.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:14px;padding-bottom:4px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+nav.tabs a{flex:none;padding:10px 14px;border-radius:10px;text-decoration:none;color:var(--mute);font-weight:600;min-height:44px}
+nav.tabs a[aria-current]{background:var(--card);color:var(--ink);box-shadow:inset 0 -3px var(--acc)}
+main section{padding:22px 0 34px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.sub{color:var(--mute);font-size:15px;margin-bottom:12px}
+.bars div.b{display:grid;grid-template-columns:62px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bars i{display:block;height:14px;border-radius:7px;background:var(--sky)}
+.bars .t{text-align:end;font-variant-numeric:tabular-nums}
+.b2{display:grid;grid-template-columns:52px minmax(0,1fr) 132px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.stk{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line)}
+.stk i,.key{display:block;height:100%}.stk .s,.key.s{background:var(--sky)}.stk .bn,.key.bn{background:light-dark(#b9dff3,#2b4a66)}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 2px 0 6px}
+.b2 .t{text-align:end;line-height:1.3;font-variant-numeric:tabular-nums}
+.wks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.wk{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.wk b{font:600 16px Outfit,sans-serif;margin-right:6px}.wk span{font-weight:600;font-size:13px}.wk p{font-size:13px;color:var(--mute);margin-top:4px}
+.profs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:10px}
+.prof{background:var(--card);border-radius:16px;padding:14px 16px}
+.prof h4{margin:0 0 6px;font:600 18px/1.2 Outfit,sans-serif}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{font-size:12px;font-weight:600;padding:4px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.tag.hot{background:var(--acc);color:#1a0d00;border-color:var(--acc)}
+.prof details{margin-top:8px;font-size:13px}.prof summary{cursor:pointer;font-weight:600;min-height:32px}
+.prof ul{padding-left:16px;margin:6px 0;color:var(--mute)}
+.rs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.rs div{background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:12px;color:var(--mute)}
+.rs b{display:block;font:600 22px Outfit,sans-serif;color:var(--ink)}
+.rlist{font-size:14px;margin:8px 0 0}.rlist p{margin:4px 0}
+.dpk{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:8px 0 14px}
+.dpk div{flex:none;background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px}
+.dpk div.next{background:var(--acc);color:#1a0d00}
+.dpk b{font:600 18px Outfit,sans-serif;display:block}
+tr.taken td{opacity:.4;text-decoration:line-through}tr.mine td{background:light-dark(#fff3e8,#2a1c10);font-weight:600}
+.dbtn{height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:600;margin-left:4px}
+.window{border-left:6px solid var(--acc);padding:12px 14px;margin-bottom:16px;background:var(--card);border-radius:0 14px 14px 0}
+.window b{font:600 24px/1.1 Outfit,sans-serif;display:block}
+.hold{display:grid;grid-template-columns:minmax(0,1fr) 86px 74px;gap:4px 12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);width:100%;text-align:start;background:none;border-left:0;border-right:0;border-top:0}
+.hold:hover{background:var(--card)}
+.hold .nm{font-weight:600}.hold .meta{font-size:13px;color:var(--mute)}
+.hold .pr{text-align:end;font:600 17px/1.1 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.hold .pr small{display:block;font:500 13px Inter,sans-serif}
+.hold .why{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.hold svg{width:86px;height:30px}
+.chip{display:inline-block;font:600 12px/1 Inter,sans-serif;padding:5px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.chip.BUY{background:light-dark(#d6f5e4,#0f3d28);color:var(--up)}
+.chip.SELL{background:light-dark(#fde0e0,#4a1717);color:var(--dn)}
+.chip.HOLD{background:var(--line);color:var(--mute)}
+.chip.BLUE{background:light-dark(#d9efff,#123d5e);color:light-dark(#0b5d96,#8fd0ff)}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pk{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.pk b{font-family:Outfit,sans-serif}
+</style>
+<nav class="tabs wrap" aria-label="Views">
+<a href="#portfolio" data-v="portfolio">Portfolio</a>
+<a href="#market" data-v="market">Market</a>
+<a href="#trade" data-v="trade">Trade analyzer</a>
+<a href="#grades" data-v="grades">Trade grades</a>
+<a href="#draft" data-v="draft">Rookie draft</a>
+<a href="#future" data-v="future">Future standings</a>
+<a href="#wrapped" data-v="wrapped">League Wrapped</a>
+</nav>
+<main class="wrap">
+
+<section id="v-portfolio">
+<div class="grid2">
+<div>
+<h2 id="pTitle">Holdings</h2>
+<p class="sub">Every player priced at today's KeepTradeCut <span class="fmtx">superflex</span> value. Tap a name for the full chart.</p>
+<div id="holdings"></div>
+</div>
+<div>
+<div class="window" id="window"></div>
+<div class="card" style="margin-bottom:16px"><h3 style="font-size:20px">Roster spots</h3><div id="roster"></div></div>
+<div class="card"><h3 style="font-size:20px">Allocation</h3><p class="small mute">KeepTradeCut value in your best lineup versus your bench, by position</p><div class="bars" id="alloc"></div></div>
+<div class="card" style="margin-top:16px"><h3 style="font-size:20px">Best lineup and weak spots</h3><p class="small mute">Your highest-scoring lineup on this season's points per game (projected from value for players with under 3 games), and how each slot compares across the league</p>
+<table style="margin-top:8px"><thead><tr><th>Slot</th><th>Player</th><th class="n">PPG</th></tr></thead><tbody id="lineup"></tbody></table>
+<div id="weak" class="wks"></div></div>
+<div class="card" style="margin-top:16px"><h3 style="font-size:20px">Draft capital</h3><p class="small mute" id="pickNote">2027 slots from max points for; 2028–29 slots projected from max PF and aging-adjusted lineup strength</p><div class="picks" id="picks" style="margin-top:10px"></div></div>
+<div class="card" style="margin-top:16px"><h3 style="font-size:20px">Buy targets around the league</h3><p class="small mute">Age 25 or younger, 8+ points a game, rated Buy, on other rosters</p><div id="targets"></div></div>
+</div>
+</div>
+</section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.filters input,.filters select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.filters input{flex:1 1 200px}
+.pos{display:flex;gap:6px;flex-wrap:wrap}
+.pos button{height:44px;min-width:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.pos button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+td button.lnk{background:none;border:0;padding:0;font-weight:600;text-align:start;font-size:inherit}
+</style>
+<section id="v-market" hidden>
+<h2>Market screener</h2>
+<p class="sub">Search the whole board, filter by position or owner, and sort by price, momentum or value gap.</p>
+<div class="filters">
+<input id="q" type="search" placeholder="Search players" aria-label="Search players">
+<div class="pos" id="posF"></div>
+<select id="own" aria-label="Owner"></select>
+<select id="sort" aria-label="Sort">
+<option value="v">Highest price</option>
+<option value="ch">Biggest 30-day gain</option>
+<option value="chd">Biggest 30-day drop</option>
+<option value="gap">Most undervalued</option>
+<option value="age">Youngest</option>
+</select>
+</div>
+<table class="stack"><thead><tr><th>Player</th><th>Pos</th><th class="n">Age</th><th>Owner</th><th class="n">Price</th><th class="n">30 days</th><th class="n">PPG</th><th>Rating</th></tr></thead><tbody id="mkt"></tbody></table>
+<p class="small mute" id="mktNote" style="margin-top:8px"></p>
+</section>
+
+<style>
+.tside{margin-bottom:14px}
+.tside h3{font-size:20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tside select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%;margin-top:10px}
+.tside select.inl{width:auto;margin:0;font:600 16px Inter,sans-serif}
+.tl{list-style:none;padding:0;margin:10px 0 0}
+.tl li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tl li span small{display:block;color:var(--mute);font-size:13px}
+.tl li b{font:600 17px Outfit,sans-serif;margin-left:auto}
+.tl button{height:36px;width:36px;border-radius:18px;border:0;background:var(--line);flex:none}
+.tot{display:flex;justify-content:space-between;margin-top:8px;font-size:14px;color:var(--mute)}
+.verdict{border-radius:16px;padding:16px;background:var(--ink);color:var(--bg)}
+.verdict b{display:block;font:600 26px/1.1 Outfit,sans-serif;margin-bottom:6px}
+.meter{height:12px;border-radius:6px;background:rgba(128,128,128,.35);position:relative;margin:12px 0}
+.meter i{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--acc)}
+.meter span{position:absolute;left:50%;top:-2px;width:2px;height:16px;background:currentColor;opacity:.6}
+.verdict a{color:inherit;font-weight:600}
+.verdict .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.verdict .btn{background:var(--bg);color:var(--ink)}
+.buyer{border-bottom:1px solid var(--line);padding:14px 0}
+.buyer h5{margin:14px 0 2px;font:600 15px Outfit,sans-serif}
+.buyer h4{margin:0;font:600 19px/1.2 Outfit,sans-serif}
+.buyer p{font-size:14px;color:var(--mute);margin:4px 0 8px}
+.pkg{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:14px}
+.pkg button{flex:none;height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.cat{display:inline-block;font:600 12px/1 Inter,sans-serif;padding:5px 8px;border-radius:99px;white-space:nowrap}
+.cat.Contender{background:var(--acc);color:#1a0d00}.cat.Bubble{background:var(--sky);color:var(--skyink)}.cat.Rebuilder{background:var(--line);color:var(--ink)}
+td.weak{color:var(--dn);font-weight:600}td.strong{color:var(--up);font-weight:600}
+</style>
+<section id="v-trade" hidden>
+<h2>Trade analyzer</h2>
+<p class="sub">Add what you'd give and what you'd want back. The analyzer estimates fairness from KeepTradeCut values, finds the teams that need what you're selling, and suggests what to ask for, leaning toward young players and picks.</p>
+<div class="grid2">
+<div>
+<div class="card tside"><h3>You give</h3><select id="gAdd" aria-label="Add a player or pick you give"></select><ul class="tl" id="gList"></ul><div class="tot" id="gTot"></div></div>
+<div class="card tside"><h3>You get from <select id="partner" class="inl" aria-label="Trade partner"></select></h3><select id="rAdd" aria-label="Add a player or pick you get"></select><ul class="tl" id="rList"></ul><div class="tot" id="rTot"></div></div>
+<div class="verdict" id="verdict"></div>
+</div>
+<div>
+<div id="psug"></div>
+<h3 style="font-size:22px;margin-top:18px">Best teams to sell to</h3>
+<p class="small mute" id="bNote">Add a player to "You give" to see buyers and offers.</p>
+<div id="buyers"></div>
+</div>
+</div>
+<h3 style="font-size:22px;margin-top:30px">League map: who needs what</h3>
+<p class="small mute">Ranks come from each team's best lineup on this season's points per game: QB includes the Superflex spot (1 = strongest, red = bottom four). Weak spots list slots more than 1.5 points a game below the league median.</p>
+<div class="scroll"><table><thead><tr><th>Team</th><th>Type</th><th class="n">Record</th><th class="n">QB</th><th class="n">RB</th><th class="n">WR</th><th class="n">TE</th><th class="n">Flex</th><th>Weak spots</th></tr></thead><tbody id="lmap"></tbody></table></div>
+<h3 style="font-size:22px;margin-top:30px">Trading partner profiles</h3>
+<p class="small mute">Every completed trade in this league since 2025, scored with today's KeepTradeCut values. "Message first" ranks who is most likely to buy what you're selling: active traders, veteran buyers and pick sellers on contending or bubble teams.</p>
+<div id="profiles" class="profs"></div>
+<h3 style="font-size:22px;margin-top:30px">Projected draft order</h3>
+<p class="small mute">2027 follows max points for (lowest picks first). 2028 and 2029 blend today's max PF per game with a projected lineup: each player's value is aged forward a year or two (RBs fade fastest after 26), turned into points per game using this season's value-to-scoring curve, and slotted into your league's starting lineup.</p>
+<div class="scroll"><table><thead><tr><th>Team</th><th class="n">Max PF/game</th><th class="n">2027 pick</th><th class="n">Proj. 2027 PPG</th><th class="n">2028 pick</th><th class="n">Proj. 2028 PPG</th><th class="n">2029 pick</th></tr></thead><tbody id="dorder"></tbody></table></div>
+</section>
+
+<style>
+.seg{display:flex;gap:6px;margin:12px 0 16px}
+.seg button{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:600 17px Outfit,sans-serif}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fr{display:grid;grid-template-columns:28px minmax(0,190px) minmax(0,1fr) 54px;gap:10px;align-items:center;padding:7px 0;font-size:14px}
+.fr i{display:block;height:16px;border-radius:8px;background:var(--sky)}
+.fr.me i{background:var(--acc)}.fr.me{font-weight:600}
+.fr .num{text-align:end;font-size:17px}
+.fr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pline{border-top:2px dashed var(--acc);margin:6px 0;position:relative}
+.pline span{position:absolute;right:0;top:-11px;background:var(--bg);color:var(--acc);font-size:12px;font-weight:600;padding:0 6px}
+@media(max-width:560px){.fr{grid-template-columns:24px minmax(0,1fr) 48px}.fr i{grid-column:2/4;order:5}}
+</style>
+<style>
+.lb{display:grid;gap:8px;margin:12px 0 26px}
+.lbr{display:grid;grid-template-columns:30px minmax(0,1fr) 120px 120px;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px}
+.gv{display:flex;align-items:baseline;justify-content:flex-end;gap:8px}.gv b{font:700 22px Outfit,sans-serif;min-width:28px;text-align:center}.gv span{font-variant-numeric:tabular-nums;font-weight:600}
+.lbr.me{outline:2px solid var(--acc)}
+.lbr .g{font:700 22px Outfit,sans-serif;text-align:center}
+.lbr .n{text-align:end;font-variant-numeric:tabular-nums}.lbr small{display:block;color:var(--mute);font-size:12px}
+.lbh{font-size:12px;color:var(--mute);background:none;padding:0 12px}
+@media(max-width:560px){.lbr{grid-template-columns:22px minmax(0,1fr) 92px 92px;gap:6px;padding:10px}.gv b{font-size:19px;min-width:22px}.gv span{font-size:13px}.lbh span{font-size:11px}}
+.tc{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.tc h4{margin:0;font:600 16px Outfit,sans-serif;color:var(--mute)}
+.tsides{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}
+.tside2 b{font:600 17px Outfit,sans-serif}
+.tside2 ul{list-style:none;padding:0;margin:6px 0}
+.tside2 li{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.tside2 li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tside2 .tt{display:flex;justify-content:space-between;font-weight:600;font-size:14px;margin-top:4px}
+.tv{margin-top:10px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px}
+.tv span{background:var(--bg);border-radius:99px;padding:5px 10px;font-weight:600}
+</style>
+<section id="v-grades" hidden>
+<h2>Who trades best</h2>
+<p class="sub">Every completed trade this season and last, valued two ways with KeepTradeCut <span class="fmtx">superflex</span> values: the value at the time of the trade, and the value of the same trade today. Teams are ranked by today's value. Bigger single pieces count for more, the way KTC weighs them.</p>
+<div id="lb" class="lb"></div>
+<div class="filters"><select id="gTeam" aria-label="Show trades for"></select><select id="gSort" aria-label="Sort trades"><option value="new">Newest first</option><option value="swing">Biggest swing since</option><option value="lop">Most lopsided today</option></select></div>
+<div id="tcards"></div>
+<p class="small mute" style="margin-top:10px">How values are set: players use their KTC value on the trade date and today. Startup-draft picks traded before or during the startup count as the player they became, at that player's value on the trade date. 2026 rookie picks traded in 2025 use the 2027 mid-round pick's value one year later as a stand-in, since KTC no longer lists 2026 picks; today they count as the player drafted. 2027 and 2028 picks use KTC's mid-round value then and their projected slot value now. Players KTC doesn't list (such as kickers) count as zero.</p>
+</section>
+
+<section id="v-draft" hidden>
+<h2>2027 rookie draft board</h2>
+<p class="sub">Consensus of two December 2026 superflex rookie boards (DraftSharks and RotoBaller), adjusted for your weak spots. Many of these players could still return to school, so recheck after the January declaration deadline.</p>
+<div class="dpk" id="dPicks"></div>
+<div class="grid2">
+<div>
+<div class="filters"><div class="pos" id="dPos"></div><button type="button" class="btn ghost" id="dReset" style="color:var(--ink)">Reset draft day</button></div>
+<div class="scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th>Pos</th><th class="n">Fit</th><th class="n">DS</th><th class="n">RB</th><th>Draft day</th></tr></thead><tbody id="dBoard"></tbody></table></div>
+<p class="small mute" style="margin-top:8px">#: consensus rank. Fit: the order the board suggests for you, moving WRs and RBs up while those are your weakest starters and QBs down because yours are set. DS and RB: DraftSharks and RotoBaller ranks (— means unranked). Tap Taken or Mine during your draft; it's remembered on this device.</p>
+</div>
+<div>
+<div class="window" id="dRec"></div>
+<div class="card"><h3 style="font-size:20px">Likely available at your picks</h3><p class="small mute">Players whose consensus rank is near each pick, if the draft goes to form</p><div id="dAvail"></div></div>
+</div>
+</div>
+</section>
+
+<section id="v-future" hidden>
+<h2 id="fTitle">Future standings</h2>
+<p class="sub">Every team's best possible lineup in a future season, with each player's value aged forward and turned into points per game. Draft picks you own count as rookies, scored from the rookie pick table below. Trades aren't counted.</p>
+<div class="seg" id="fSeg"></div>
+<div class="grid2">
+<div><div id="fBars"></div></div>
+<div>
+<div class="window" id="fMe"></div>
+<div class="card"><h3 style="font-size:20px" id="fLuT">Your projected lineup</h3><table style="margin-top:8px"><thead><tr><th>Slot</th><th>Player</th><th class="n">Age</th><th class="n">PPG</th></tr></thead><tbody id="fLu"></tbody></table></div>
+</div>
+</div>
+<h3 style="font-size:22px;margin-top:30px">What a rookie pick is worth in points</h3>
+<p class="small mute">Each 12-team pick slot mapped to the FantasyPros consensus superflex rookie rankings from just before Week 1 in 2024, 2025 and 2026, then to what those players scored per game in 2026: year 1 is the 2026 class, year 2 the 2025 class, year 3 the 2024 class. Each slot averages its neighbors and is blended with its round's average (half for rounds 2 and 3, a quarter for round 1) so one hit or bust doesn't swing it. Travis Hunter is left out because Sleeper scores him as a defender.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Pick</th><th class="n">Year 1</th><th class="n">Year 2</th><th class="n">Year 3</th><th class="n">Average</th></tr></thead><tbody id="rk"></tbody></table></div>
+<p class="small mute" style="margin-top:14px">Aging: RBs lose 25% of value a year after 26, WRs and TEs 15% after their peak, QBs 10% after 33; players more than three years from their peak gain 4% a year. Value becomes points per game through this season's value-to-scoring curve at each position.</p>
+</section>
+
+<style>
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0 26px}
+.aw{background:var(--card);border-radius:16px;padding:14px 16px}
+.aw small{color:var(--mute);font-weight:600;font-size:13px}
+.aw b{display:block;font:600 21px/1.15 Outfit,sans-serif;margin:6px 0 4px}
+.aw p{font-size:14px;color:var(--mute)}
+.aw.hot{background:var(--acc);color:#1a0d00}.aw.hot small,.aw.hot p{color:#3a1b00}
+tr.me td{background:light-dark(#fff3e8,#2a1c10)}
+</style>
+<section id="v-wrapped" hidden>
+<h2 id="wTitle">League Wrapped</h2>
+<p class="sub">Luck, efficiency and market value for every team, in the spirit of ffwrapped. Luck compares your real record with your all-play record, where you play every team every week.</p>
+<div class="awards" id="awards"></div>
+<div class="scroll"><table><thead><tr><th>Team</th><th class="n">Record</th><th class="n">Points for</th><th class="n">Max PF</th><th class="n">Efficiency</th><th class="n">All-play</th><th class="n">Luck</th><th class="n">Market cap</th><th class="n">Avg age</th></tr></thead><tbody id="stand"></tbody></table></div>
+<p class="small mute" style="margin-top:8px" id="wNote"></p>
+</section>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(5,14,26,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet[hidden]{display:none}
+.sheet .in{background:var(--bg);width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 26px}
+@media(min-width:700px){.sheet{align-items:center}.sheet .in{border-radius:18px}}
+.sheet h3{font-size:clamp(26px,5vw,38px)}
+.price{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin:8px 0 4px}
+.price b{font:600 40px/1 Outfit,sans-serif}
+#chart{width:100%;height:190px;display:block;margin:10px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--card);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.stats b{display:block;font:600 20px Outfit,sans-serif;color:var(--ink)}
+.x{float:right;height:44px;width:44px;border-radius:22px;border:0;background:var(--card);font-size:22px;line-height:1}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color:var(--mute)}
+footer a{color:inherit}
+</style>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sName">
+<div class="in">
+<button class="x" id="sX" aria-label="Close">×</button>
+<h3 id="sName"></h3>
+<p class="mute" id="sMeta"></p>
+<div class="price" id="sPrice"></div>
+<svg id="chart" role="img" aria-label="Six-month price chart"></svg>
+<p id="sWhy" style="font-size:17px"></p>
+<button class="btn acc" id="sTrade" type="button" style="margin-top:12px"></button>
+<div class="stats" id="sStats"></div>
+<p class="small mute" id="sFoot"></p>
+</div>
+</div>
+
+<footer><div class="wrap" id="foot">Prices: KeepTradeCut <span class="fmtx">superflex</span> dynasty values. League data: Sleeper. Ratings are a simple model of age, price momentum and production versus price, not advice.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n||0).toLocaleString('en-US');
+const pct=x=>x==null||!isFinite(x)?'—':(x>0?'+':'')+(x*100).toFixed(1)+'%';
+const pa=x=>(Math.abs(x)*100).toFixed(1)+'%';
+const cl=x=>x>0.0005?'up':x<-0.0005?'dn':'mute';
+const ord=n=>{if(!n)return'';const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const PEAK={QB:33,RB:26,WR:28,TE:29};
+const POS=['QB','RB','WR','TE'];
+let D,LG,P={},me=null,view='portfolio';
+
+function player(id){
+  if(P[id])return P[id];
+  const x=D.players[id];let p;
+  if(x)p={id,...x};else{const m=D.names[id];p={id,n:m?m[0]:'Player '+id,pos:m?m[1]:'?',tm:m?m[2]:'',age:m?m[3]:null,v:0,h:[]}}
+  const h=p.h||[],L=h.length;
+  p.ch30=L>4&&h[L-5]?(h[L-1]-h[L-5])/h[L-5]:null;
+  p.ch6=L>1&&h[0]?(h[L-1]-h[0])/h[0]:null;
+  p.d30=L>4?h[L-1]-h[L-5]:0;
+  const s=p.s;p.gp=s?s[0]:0;p.ppg=s&&s[0]?s[1]/s[0]:null;
+  return P[id]=p;
+}
+function ranks(){
+  const all=Object.keys(D.players).map(player);
+  for(const pos of POS){
+    const g=all.filter(p=>p.pos===pos&&p.v>0&&p.gp>=4);
+    g.sort((a,b)=>b.ppg-a.ppg).forEach((p,i)=>{p.ppgRank=i+1;p.prodPct=1-i/g.length});
+    g.sort((a,b)=>b.v-a.v).forEach((p,i)=>{p.valPct=1-i/g.length});
+  }
+}
+
+/* ---------- projections: future strength and pick slots ---------- */
+const FIT={};
+function fitPPG(){
+  const all=Object.keys(D.players).map(player);
+  for(const pos of POS){
+    const g=all.filter(p=>p.pos===pos&&p.v>0&&p.gp>=4&&p.ppg!=null);
+    const n=g.length||1,mx=g.reduce((a,p)=>a+p.v/1000,0)/n,my=g.reduce((a,p)=>a+p.ppg,0)/n;
+    let sxy=0,sxx=0;for(const p of g){const x=p.v/1000-mx;sxy+=x*(p.ppg-my);sxx+=x*x}
+    const b=sxx?sxy/sxx:1.5;FIT[pos]={a:my-b*mx,b};
+  }
+}
+const DECL={QB:.9,RB:.75,WR:.85,TE:.85};
+function projV(p,y){
+  if(!p.v)return 0;const peak=PEAK[p.pos]||30;let v=p.v,a=p.age||25;
+  for(let i=0;i<y;i++){a++;if(a>peak)v*=DECL[p.pos]||.85;else if(a<=peak-3)v*=1.04}
+  return v;
+}
+const projPPG=(p,y)=>{const f=FIT[p.pos];return f?Math.max(0,f.a+f.b*projV(p,y)/1000):0};
+function lineupPPG(t,y,slots,out,season){
+  const pool=t.pl.filter(p=>POS.includes(p.pos)).map(p=>({p,pos:p.pos,x:projPPG(p,y)}));
+  if(season&&t.picks)for(const k of t.picks){const e=pickPPG(k,season);if(e!=null)pool.push({p:{id:'',n:`${k.s} ${ord(k.r)} (#${k.slot})${k.own?'':' via '+k.from}`,pos:'Pick'},pos:'PK',x:e})}
+  pool.sort((a,b)=>b.x-a.x);
+  const used=new Set();let tot=0;
+  const take=ok=>{const i=pool.findIndex((p,j)=>!used.has(j)&&ok(p.pos));if(i>=0){used.add(i);tot+=pool[i].x;if(out)out.push(pool[i])}};
+  for(const s of slots.fixed)take(k=>k===s||(k==='PK'&&s!=='QB'));
+  for(let i=0;i<slots.flex;i++)take(k=>k!=='QB');
+  for(let i=0;i<slots.sf;i++)take(()=>true);
+  return tot;
+}
+function slotsOf(rp){
+  rp=rp&&rp.length?rp:['QB','RB','RB','WR','WR','TE','FLEX','FLEX','SUPER_FLEX'];
+  const fixed=rp.filter(x=>POS.includes(x));
+  return{fixed,flex:rp.filter(x=>/FLEX/.test(x)&&x!=='SUPER_FLEX').length,sf:rp.filter(x=>x==='SUPER_FLEX').length};
+}
+function project(teams,rp){
+  const slots=slotsOf(rp),z=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length,sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length)||1;return a.map(x=>(x-m)/sd)};
+  for(const t of teams){t.nowPPG=t.g?(t.mx||t.pf)/t.g:0;t.lu={};t.projPPG={};for(const [s,y] of [[2027,1],[2028,2],[2029,3]]){t.lu[s]=[];t.projPPG[s]=lineupPPG(t,y,slots,t.lu[s])}}
+  const zn=z(teams.map(t=>t.nowPPG)),z1=z(teams.map(t=>t.projPPG[2027])),z2=z(teams.map(t=>t.projPPG[2028]));
+  teams.forEach((t,i)=>{t.str={2027:zn[i],2028:.35*zn[i]+.65*z1[i],2029:.15*zn[i]+.85*z2[i]}});
+  for(const s of [2027,2028,2029])[...teams].sort((a,b)=>a.str[s]-b.str[s]).forEach((t,i)=>{t.slot=t.slot||{};t.slot[s]=i+1});
+}
+
+function pickIdx(k){const n=LG?.teams?.length||12;const s12=n>1?Math.round((k.slot-1)*11/(n-1))+1:6;return (k.r-1)*12+s12-1}
+function pickPPG(k,season){
+  const T=D.rookiePPG;if(!T)return null;const yrs=season-k.s+1;if(yrs<1)return null;
+  const row=T[Math.min(T.length-1,pickIdx(k))];return row?row[Math.min(3,yrs)-1]:null;
+}
+function futureWithPicks(teams,rp){
+  const slots=slotsOf(rp);
+  for(const t of teams){t.fut={};t.futLu={};for(const [s,y] of [[2027,1],[2028,2],[2029,3]]){t.futLu[s]=[];t.fut[s]=lineupPPG(t,y,slots,t.futLu[s],s)}}
+}
+
+let LGMED={};
+const curP=p=>p.gp>=3&&p.ppg!=null?p.ppg:(FIT[p.pos]?projPPG(p,0):0);
+const slotGroup=s=>s==='SF'?'QB':s;
+function bestLineup(players,sl){
+  const pool=players.filter(p=>POS.includes(p.pos)).map(p=>({p,x:curP(p)})).sort((a,b)=>b.x-a.x);
+  const used=new Set(),assign=[];
+  const take=(slot,ok)=>{const i=pool.findIndex((c,j)=>!used.has(j)&&ok(c.p.pos));if(i>=0){used.add(i);assign.push({slot,...pool[i]})}};
+  for(const s of sl.fixed)take(s,k=>k===s);
+  for(let i=0;i<sl.flex;i++)take('FLEX',k=>k!=='QB');
+  for(let i=0;i<sl.sf;i++)take('SF',()=>true);
+  return{tot:assign.reduce((s,a)=>s+a.x,0),assign};
+}
+function lineupGain(t,addIds,removeIds){
+  const rm=new Set(removeIds||[]),add=(addIds||[]).map(player);
+  return bestLineup([...t.pl.filter(p=>!rm.has(p.id)),...add],slotsOf(LG.slots)).tot-t.lineup.tot;
+}
+function slotVal(s,r,slot,n){
+  const g=t=>pickVal(pickName(s,t,r),s,r),E=g('Early'),M=g('Mid'),L=g('Late');
+  const t=n>1?(slot-1)/(n-1):.5,pts=[[.125,E],[.5,M],[.875,L]];
+  let v;
+  if(t<=.5){const k=(t-.125)/.375;v=E+(M-E)*k}else{const k=(t-.5)/.375;v=M+(L-M)*k}
+  const hi=Math.max(E,M,L)*1.06,lo=Math.min(E,M,L)*.94;
+  return Math.round(Math.min(hi,Math.max(lo,v)));
+}
+function rate(p){
+  if(p.r_)return p.r_;
+  const f=p.n.split(' ')[0],peak=PEAK[p.pos]||30,age=p.age||0;
+  let r;
+  if(!p.v)r={s:'HOLD',sc:0,t:'Not on the KeepTradeCut board. A free lottery ticket at best.'};
+  else{
+    let gap=p.prodPct!=null?p.prodPct-p.valPct:0;
+    if(gap<0&&(p.x===0||p.x===1||p.gp<8))gap*=.35;
+    const mo=Math.max(-.2,Math.min(.2,p.ch30||0));
+    let sc=gap*.9+mo*2;
+    if(age>=peak)sc-=.45+.12*(age-peak);else if(age&&age<=peak-4)sc+=.12;
+    if(age>=peak&&p.v>=1500)r={s:'SELL',sc,t:`${f} is ${Math.floor(age)}. ${p.pos}s usually fade after ${peak}, so cash out while someone still pays ${fmt(p.v)}.`};
+    else if(p.v>=7000&&age<peak)r={s:'BLUE CHIP',sc,t:'Cornerstone asset. Only pick up the phone for a clear overpay.'};
+    else if(sc>.25)r=gap>.2&&p.ppg!=null?{s:'BUY',sc,t:`Scoring like the ${ord(p.ppgRank)} ${p.pos} (${p.ppg.toFixed(1)} ppg) but priced as ${p.pos}${p.pr}. The market hasn't caught up.`}:{s:'BUY',sc,t:`Up ${pa(p.ch30||0)} in 30 days. Momentum stock: get in before the next bump.`};
+    else if(sc<-.3)r=gap<-.25&&p.ppg!=null?{s:'SELL',sc,t:`Priced as ${p.pos}${p.pr} but producing like the ${ord(p.ppgRank)} (${p.ppg.toFixed(1)} ppg). Name value is doing the heavy lifting.`}:{s:'SELL',sc,t:`Down ${pa(p.ch30||0)} this month. Sell before the slide gets worse.`};
+    else r={s:'HOLD',sc,t:p.ppg!=null?`Fairly priced for ${p.ppg.toFixed(1)} ppg. Move only if it fills a hole.`:'Fairly priced. Move only if it fills a hole.'};
+  }
+  return p.r_=r;
+}
+const chip=r=>`<span class="chip ${r.s==='BLUE CHIP'?'BLUE':r.s}">${r.s==='BLUE CHIP'?'Blue chip':r.s[0]+r.s.slice(1).toLowerCase()}</span>`;
+function spark(h){
+  if(!h||h.length<2)return'<svg viewBox="0 0 100 30"></svg>';
+  const a=Math.min(...h),b=Math.max(...h),rg=b-a||1;
+  const pts=h.map((v,i)=>`${(i/(h.length-1)*100).toFixed(1)},${(27-(v-a)/rg*24).toFixed(1)}`).join(' ');
+  const c=h[h.length-1]>=h[Math.max(0,h.length-5)]?'var(--up)':'var(--dn)';
+  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+/* ---------- league ---------- */
+function pickName(season,tier,round){return `${season} ${tier} ${ord(round)}`}
+function pickVal(name,season,round){
+  let p=D.picks.find(x=>x.n===name);
+  if(!p)p=D.picks.find(x=>x.n.startsWith(season+' ')&&x.n.endsWith(' '+ord(round)));
+  return p?p.v:0;
+}
+function build(o){
+  const um={};(o.users||[]).forEach(u=>um[u.id]=u);
+  const teams=o.rosters.map(r=>{const u=um[r.o]||{};return{...r,name:(u.tn||u.dn||'Team '+r.rid).trim(),user:u.dn||''}});
+  const n=teams.length,seasons=[2027,2028,2029],rounds=o.rounds||3;
+  for(const t of teams){t.pl=(t.p||[]).map(player).sort((a,b)=>b.v-a.v);t.g=(t.w||0)+(t.l||0)}
+  project(teams,o.slots);
+  const owner={};
+  for(const s of seasons)for(let r=1;r<=rounds;r++)for(const t of teams)owner[`${s}-${r}-${t.rid}`]=t.rid;
+  for(const x of o.tp||[]){const k=`${x.season}-${x.round}-${x.roster_id}`;if(k in owner)owner[k]=x.owner_id}
+  teams.forEach(t=>t.picks=[]);
+  for(const [k,ow] of Object.entries(owner)){
+    const [s,r,from]=k.split('-').map(Number);const t=teams.find(x=>x.rid===ow);if(!t)continue;
+    const fromT=teams.find(x=>x.rid===from),slot=fromT?fromT.slot[s]:Math.ceil(n/2);
+    const tier=slot<=n/3?'Early':slot<=2*n/3?'Mid':'Late';
+    t.picks.push({s,r,slot,tier,from:fromT?fromT.name:'',own:from===ow,name:pickName(s,tier,r),v:slotVal(s,r,slot,n)});
+  }
+  for(const t of teams)t.picks.sort((a,b)=>a.s-b.s||a.r-b.r);
+  futureWithPicks(teams,o.slots);
+  for(const t of teams){
+    t.pv=t.pl.reduce((a,p)=>a+p.v,0);t.kv=t.picks.reduce((a,p)=>a+p.v,0);t.cap=t.pv+t.kv;
+    t.d30=t.pl.reduce((a,p)=>a+p.d30,0);t.ch30=t.pv?t.d30/(t.pv-t.d30):0;
+    const wv=t.pl.filter(p=>p.age);t.age=wv.reduce((a,p)=>a+p.age*p.v,0)/(wv.reduce((a,p)=>a+p.v,0)||1);
+    t.youth=(t.pl.filter(p=>p.age&&p.age<=25).reduce((a,p)=>a+p.v,0)+t.kv)/(t.cap||1);
+  }
+  [...teams].sort((a,b)=>b.cap-a.cap).forEach((t,i)=>t.capRank=i+1);
+  [...teams].sort((a,b)=>b.pf-a.pf).forEach((t,i)=>t.pfRank=i+1);
+  const SL=slotsOf(o.slots),GR=['QB','RB','WR','TE','FLEX'];
+  for(const t of teams){const L=bestLineup(t.pl,SL);t.lineup=L;t.starters=new Set(L.assign.map(a=>a.p.id));
+    t.grp={};for(const g of GR)t.grp[g]=L.assign.filter(a=>slotGroup(a.slot)===g).reduce((s,a)=>s+a.x,0);
+    t.bench={};for(const k of POS){const b=t.pl.filter(p=>p.pos===k&&!t.starters.has(p.id)).map(curP).sort((a,b)=>b-a);t.bench[k]=b[0]||0}}
+  const med={};
+  for(const g of GR){const v=teams.map(t=>t.grp[g]).sort((a,b)=>a-b);med[g]=(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2;
+    [...teams].sort((a,b)=>b.grp[g]-a.grp[g]).forEach((t,i)=>{t.grpRank=t.grpRank||{};t.grpRank[g]=i+1})}
+  for(const t of teams){t.gap={};for(const g of GR)t.gap[g]=t.grp[g]-med[g];
+    const rn=g=>(t.grpRank[g]-1)/Math.max(1,n-1);
+    t.need={QB:rn('QB'),RB:Math.max(rn('RB'),.7*rn('FLEX')),WR:Math.max(rn('WR'),.7*rn('FLEX')),TE:Math.max(rn('TE'),.5*rn('FLEX'))};
+    t.posRank={QB:t.grpRank.QB,RB:t.grpRank.RB,WR:t.grpRank.WR,TE:t.grpRank.TE,FLEX:t.grpRank.FLEX};
+    t.weak=GR.filter(g=>t.gap[g]<-1.5).sort((a,b)=>t.gap[a]-t.gap[b]);}
+  LGMED=med;
+  for(const t of teams){const wp=t.g?t.w/t.g:0;
+    t.cat=(wp>=.6||(t.pfRank<=4&&wp>=.5))?'Contender':(wp<=.35||(t.youth>=.55&&wp<.5))?'Rebuilder':'Bubble';}
+  if(o.wk){
+    for(const t of teams){t.aw=0;t.al=0}
+    o.wk.slice(0,Math.max(...teams.map(t=>t.g))).forEach(w=>{
+      if(!w.some(x=>x[2]>0))return;
+      for(const [rid,,pts] of w){const t=teams.find(x=>x.rid===rid);if(!t)continue;for(const [r2,,p2] of w){if(r2===rid)continue;if(pts>p2)t.aw++;else if(pts<p2)t.al++}}
+    });
+    for(const t of teams){const tot=t.aw+t.al;t.xw=tot?t.aw/tot*t.g:null;t.luck=t.xw==null?null:t.w-t.xw}
+  }
+  return{...o,teams};
+}
+function fromSnapshot(){const L=D.league;return build({id:L.id,name:L.name,settings:L.settings,trades:L.trades,tn:L.tn,playoffs:L.settings.playoff_teams,rounds:L.settings.draft_rounds,slots:L.roster_positions,users:L.users,rosters:L.rosters,tp:L.tp,wk:L.wk,src:`Snapshot from ${D.asof}`})}
+function fromApi(id,s){
+  const users=(s.us||[]).map(u=>({id:u.user_id,dn:u.display_name,tn:u.metadata?.team_name||''}));
+  const rosters=(s.ro||[]).map(r=>{const t=r.settings||{};return{rid:r.roster_id,o:r.owner_id,p:r.players||[],s:r.starters||[],tx:r.taxi||[],ir:r.reserve||[],w:t.wins||0,l:t.losses||0,pf:(t.fpts||0)+(t.fpts_decimal||0)/100,pa:(t.fpts_against||0)+(t.fpts_against_decimal||0)/100,mx:(t.ppts||0)+(t.ppts_decimal||0)/100}});
+  const wk=id===D.league.id?D.league.wk:null;
+  return build({id,settings:{...(id===D.league.id?D.league.settings:{}),...(s.lg?.settings||{}),roster_size:(s.lg?.roster_positions||[]).length||(id===D.league.id?D.league.settings.roster_size:19)},trades:id===D.league.id?D.league.trades:null,tn:id===D.league.id?D.league.tn:null,name:s.lg?.name||(id===D.league.id?D.league.name:'League '+id),playoffs:s.lg?.settings?.playoff_teams,rounds:s.lg?.settings?.draft_rounds||3,slots:s.lg?.roster_positions||(id===D.league.id?D.league.roster_positions:null),users,rosters,tp:s.tp||[],wk,src:s.live?'Live from Sleeper':`Pasted from Sleeper ${new Date(s.t).toLocaleDateString()}`});
+}
+
+/* ---------- render ---------- */
+function teamOptions(){
+  const sel=$('#team');sel.innerHTML=LG.teams.map(t=>`<option value="${t.rid}">${esc(t.name)} (${t.w}-${t.l})</option>`).join('');
+  const saved=store.get('ffx-team-'+LG.id);
+  let t=LG.teams.find(x=>x.rid===saved)||LG.teams[0];
+  me=t;sel.value=t.rid;
+}
+function greet(){
+  const h=new Date().getHours(),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const w=me.ch30>=0?`up ${pa(me.ch30)}`:`down ${pa(me.ch30)}`;
+  $('#greet').textContent=`${g}, ${me.name}. Your roster is ${w} over the last 30 days and ranks ${ord(me.capRank)} of ${LG.teams.length} in market value.`;
+}
+function windowOf(t){
+  const n=LG.teams.length,wp=t.g?t.w/t.g:0;
+  if(t.capRank<=n/3&&wp>=.5)return['Contender','Built to win now. Buy the missing piece and spend future picks freely.'];
+  if(t.youth>=.55)return['Ascending',`${Math.round(t.youth*100)}% of your value is 25 or younger or in picks. Your window is 2028–29, so keep stacking youth and sell anyone past their peak.`];
+  if(wp>=.5)return['Overachiever','Winning above your talent level. Cash in aging pieces before the bill comes due.'];
+  if(t.capRank<=n/2)return['Retool','The talent is there but the results aren\'t. Swap aging parts for younger starters.'];
+  return['Rebuild','Sell anything over 26 and hoard 2027–28 picks.'];
+}
+function kpis(){
+  const t=me,wf=windowOf(t);
+  $('#kpis').innerHTML=[
+    ['Portfolio value',fmt(t.cap),`<span class="${cl(t.ch30)}">${pct(t.ch30)} in 30 days</span>`],
+    ['League rank',`${ord(t.capRank)} of ${LG.teams.length}`,'by market value'],
+    ['Record',`${t.w}-${t.l}`,t.mx?`${fmt(t.mx)} max PF`:`${fmt(t.pf)} points for`],
+    ['Value-weighted age',t.age.toFixed(1),'years'],
+    ['Outlook',wf[0],'see the desk note below']
+  ].map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><span>${k[2]}</span></div>`).join('');
+  $('#window').innerHTML=`<small class="mute">Desk note</small><b>${wf[0]}</b><p>${esc(wf[1])}</p>`;
+}
+function holdRow(p,owner){
+  const r=rate(p);
+  return `<button class="hold" data-id="${esc(p.id)}"><span><span class="nm">${esc(p.n)}</span>${chip(r)}<br><span class="meta">${esc(p.pos)} · ${esc(p.tm||'FA')}${p.age?' · '+Math.floor(p.age):''}${p.ppg!=null?' · '+p.ppg.toFixed(1)+' ppg':''}${owner?' · '+esc(owner):''}</span></span>${spark(p.h)}<span class="pr">${p.v?fmt(p.v):'—'}<small class="${cl(p.ch30)}">${pct(p.ch30)}</small></span><span class="why">${esc(r.t)}</span></button>`;
+}
+function portfolio(){
+  const t=me;
+  $('#pTitle').textContent=`${t.name}: holdings`;
+  $('#holdings').innerHTML=t.pl.map(p=>holdRow(p)).join('');
+  const sv={},bv={},sc={},bc={};for(const p of t.pl){const st=t.starters.has(p.id),k=p.pos;(st?sv:bv)[k]=((st?sv:bv)[k]||0)+p.v;(st?sc:bc)[k]=((st?sc:bc)[k]||0)+1}
+  const rows=[...POS.map(k=>[k,sv[k]||0,bv[k]||0,sc[k]||0,bc[k]||0]),['Picks',0,t.kv,0,t.picks.length]],mx=Math.max(...rows.map(r=>r[1]+r[2]),1);
+  $('#alloc').innerHTML=rows.map(([k,s,b,ns,nb])=>`<div class="b2"><span>${k}</span><span class="stk"><i class="s" style="width:${(s/mx*100).toFixed(1)}%"></i><i class="bn" style="width:${(b/mx*100).toFixed(1)}%"></i></span><span class="t">${ns?`Starters ${fmt(s)} (${ns})<br>`:''}${k==='Picks'?'':'Bench '}${fmt(b)} (${nb})</span></div>`).join('')+`<p class="small mute" style="margin-top:6px"><span class="key s"></span> Starters <span class="key bn"></span> Bench. ${Math.round(Object.values(sv).reduce((a,b)=>a+b,0)/(t.cap||1)*100)}% of your value is in your starting lineup.</p>`;
+  const N=LG.teams.length,GL={QB:'QB + Superflex',RB:'RB',WR:'WR',TE:'TE',FLEX:'Flex'};
+  $('#lineup').innerHTML=t.lineup.assign.map(a=>`<tr><td>${a.slot==='SF'?'Superflex':a.slot==='FLEX'?'Flex':a.slot}</td><td><button class="lnk" data-id="${esc(a.p.id)}">${esc(a.p.n)}</button></td><td class="n">${a.x.toFixed(1)}</td></tr>`).join('')+`<tr><td></td><td><b>Total</b></td><td class="n"><b>${t.lineup.tot.toFixed(1)}</b></td></tr>`;
+  $('#weak').innerHTML=['QB','RB','WR','TE','FLEX'].map(g=>{const gp=t.gap[g],r=t.grpRank[g],cls=r>N-4?'dn':r<=3?'up':'';
+    const dep=g==='FLEX'?'':` Best bench ${g}: ${t.bench[g]?t.bench[g].toFixed(1):'none'}.`;
+    return `<div class="wk"><b>${GL[g]}</b><span class="${cls}">${ord(r)} of ${N}</span><p>${t.grp[g].toFixed(1)} ppg from starters, ${gp>=0?gp.toFixed(1)+' above':(-gp).toFixed(1)+' below'} the league median.${dep}</p></div>`}).join('');
+  $('#picks').innerHTML=t.picks.map(p=>`<div class="pk"><b>${p.s} ${ord(p.r)}</b> · ${p.s===2027?'':'proj. '}#${p.slot}<br><span class="mute">${p.own?'Own':'From '+esc(p.from)} · ${fmt(p.v)}</span><br><span class="mute">Exp. ${(pickPPG(p,p.s)??0).toFixed(1)} → ${(pickPPG(p,p.s+2)??0).toFixed(1)} PPG by year 3</span></div>`).join('')||'<p class="mute">No picks.</p>';
+  const tg=[];for(const o of LG.teams){if(o===t)continue;for(const p of o.pl){if(p.age&&p.age<=25&&p.v>=2500&&p.ppg!=null&&p.ppg>=8){const r=rate(p);if(r.s==='BUY')tg.push([p,o.name,r.sc])}}}
+  tg.sort((a,b)=>b[2]-a[2]);
+  $('#targets').innerHTML=tg.slice(0,6).map(([p,o])=>holdRow(p,o)).join('')||'<p class="mute">No young Buy-rated players on other rosters right now.</p>';
+}
+function tape(){
+  const m=Object.keys(D.players).map(player).filter(p=>p.v>=2500&&p.ch30!=null).sort((a,b)=>Math.abs(b.ch30)-Math.abs(a.ch30)).slice(0,18);
+  const tk=p=>{const w=p.n.split(' ');return (w[0][0]+'.'+w.slice(1).join(' ')).toUpperCase()};
+  $('#tape').innerHTML=m.map(p=>`<span>${esc(tk(p))} ${fmt(p.v)} <span class="${cl(p.ch30)}">${p.ch30>0?'▲':'▼'} ${pa(p.ch30)}</span></span>`).join('');
+}
+const ownerOf={};
+function market(){
+  const q=$('#q').value.trim().toLowerCase(),pos=$('#posF').dataset.v||'',own=$('#own').value,so=$('#sort').value;
+  let L=Object.keys(D.players).map(player).filter(p=>p.v>0);
+  for(const t of LG.teams)for(const p of t.pl)if(!L.includes(p))L.push(p);
+  L=L.filter(p=>(!q||p.n.toLowerCase().includes(q))&&(!pos||p.pos===pos)&&(!own||(own==='FA'?!ownerOf[p.id]:String(ownerOf[p.id]?.rid)===own)));
+  const k={v:(a,b)=>b.v-a.v,ch:(a,b)=>(b.ch30??-9)-(a.ch30??-9),chd:(a,b)=>(a.ch30??9)-(b.ch30??9),gap:(a,b)=>((b.prodPct??0)-(b.valPct??0))-((a.prodPct??0)-(a.valPct??0)),age:(a,b)=>(a.age||99)-(b.age||99)}[so];
+  L.sort(k);const tot=L.length;L=L.slice(0,120);
+  $('#mkt').innerHTML=L.map(p=>{const r=rate(p),o=ownerOf[p.id];return `<tr${o===me?' class="me"':''}><td><button class="lnk" data-id="${esc(p.id)}">${esc(p.n)}</button></td><td>${esc(p.pos)} · ${esc(p.tm||'FA')}</td><td class="n">${p.age?Math.floor(p.age):''}</td><td>${o?esc(o.name):'Free agent'}</td><td class="n">${p.v?fmt(p.v):'—'}</td><td class="n ${cl(p.ch30)}">${pct(p.ch30)}</td><td class="n">${p.ppg!=null?p.ppg.toFixed(1):''}</td><td>${chip(r)}</td></tr>`}).join('');
+  $('#mktNote').textContent=`Showing ${L.length} of ${tot} players. "Most undervalued" ranks players whose fantasy points per game outrank their price within their position.`;
+}
+function wrapped(){
+  const T=LG.teams,has=T[0].luck!=null;
+  $('#wTitle').textContent=`${LG.name}: League Wrapped`;
+  const best=(f,d=1)=>[...T].filter(t=>f(t)!=null).sort((a,b)=>d*(f(b)-f(a)))[0];
+  const eff=t=>t.mx?t.pf/t.mx:null;
+  const A=[];
+  if(has){const l=best(t=>t.luck),u=best(t=>t.luck,-1);
+    A.push(['Luckiest manager',l.name,`${l.w}-${l.l} record against an all-play pace of ${l.xw.toFixed(1)} wins. Schedule gods, take a bow.`,1]);
+    A.push(['Most robbed',u.name,`Should have about ${u.xw.toFixed(1)} wins on points alone and has ${u.w}.`]);}
+  const e=best(eff),eb=best(eff,-1);
+  if(e)A.push(['Lineup wizard',e.name,`Started ${(eff(e)*100).toFixed(1)}% of their max possible points.`]);
+  if(eb)A.push(['Bench warmer award',eb.name,`Left ${fmt(eb.mx-eb.pf)} points on the bench (${(eff(eb)*100).toFixed(1)}% efficiency).`]);
+  const c=best(t=>t.cap),y=best(t=>t.age,-1),o=best(t=>t.age),m=best(t=>t.ch30);
+  A.push(['Biggest market cap',c.name,`${fmt(c.cap)} in players and picks. The team everyone is chasing.`]);
+  A.push(['Youngest portfolio',y.name,`Value-weighted age of ${y.age.toFixed(1)}. The future, allegedly.`]);
+  A.push(['Retirement home',o.name,`Value-weighted age of ${o.age.toFixed(1)}. Win now or else.`]);
+  A.push(['Hottest stock',m.name,`Roster value ${pct(m.ch30)} over 30 days.`]);
+  $('#awards').innerHTML=A.map(a=>`<div class="aw${a[3]?' hot':''}"><small>${a[0]}</small><b>${esc(a[1])}</b><p>${esc(a[2])}</p></div>`).join('');
+  $('#stand').innerHTML=[...T].sort((a,b)=>b.w-a.w||b.pf-a.pf).map(t=>`<tr${t===me?' class="me"':''}><td>${esc(t.name)}</td><td class="n">${t.w}-${t.l}</td><td class="n">${fmt(t.pf)}</td><td class="n">${t.mx?fmt(t.mx):'—'}</td><td class="n">${t.mx?(t.pf/t.mx*100).toFixed(1)+'%':'—'}</td><td class="n">${has?t.aw+'-'+t.al:'—'}</td><td class="n ${has?cl(t.luck):''}">${has?(t.luck>0?'+':'')+t.luck.toFixed(1):'—'}</td><td class="n">${fmt(t.cap)}</td><td class="n">${t.age.toFixed(1)}</td></tr>`).join('');
+  $('#wNote').textContent=has?`All-play and luck use weeks 1–${Math.max(...T.map(t=>t.g))}. ${LG.src}.`:`All-play and luck need weekly scores, which are only in the built-in snapshot. ${LG.src}.`;
+}
+function renderAll(){
+  for(const k in ownerOf)delete ownerOf[k];
+  for(const t of LG.teams)for(const p of t.pl)ownerOf[p.id]=t;
+  $('#own').innerHTML='<option value="">All owners</option><option value="FA">Free agents</option>'+LG.teams.map(t=>`<option value="${t.rid}">${esc(t.name)}</option>`).join('');
+  greet();kpis();portfolio();market();wrapped();
+  T.give=T.give.filter(a=>a.type==='k'?me.picks.some(x=>x.name+x.from===a.key):ownerOf[a.id]===me);
+  if(!LG.teams.some(t=>t.rid===T.partner&&t!==me))T.partner=LG.teams.find(t=>t!==me)?.rid;
+  T.get=T.get.filter(a=>a.type==='k'?true:ownerOf[a.id]?.rid===T.partner);
+  profilesCard();trade();leagueMap();draftOrder();future();rookieTable();rosterCard();draftTab();gradesTab();
+}
+
+/* ---------- trade analyzer ---------- */
+const T={give:[],get:[],partner:null};
+const CATTXT={Contender:'Title contender',Bubble:'Bubble team',Rebuilder:'Rebuilder'};
+const catChip=c=>`<span class="cat ${c}">${CATTXT[c]}</span>`;
+const aVal=a=>a.type==='k'?a.v:player(a.id).v;
+const aName=a=>a.type==='k'?`${a.s} ${ord(a.r)} (#${a.slot})`:player(a.id).n;
+const aSub=a=>{if(a.type==='k')return a.own?'Own pick':'From '+a.from;const p=player(a.id);return `${p.pos} · ${p.tm||'FA'}${p.age?' · '+Math.floor(p.age):''}`};
+const pickAsset=(p)=>({type:'k',key:p.name+p.from,s:p.s,r:p.r,tier:p.tier,slot:p.slot,from:p.from,own:p.own,v:p.v,name:p.name});
+function evalT(give,get){
+  const vs=[...give,...get].map(aVal),top=Math.max(1,...vs);
+  const eff=L=>L.reduce((s,a)=>{const v=aVal(a);return s+v*v/top},0);
+  const A=eff(give),B=eff(get),raw=L=>L.reduce((s,a)=>s+aVal(a),0);
+  return{A,B,rA:raw(give),rB:raw(get),d:B-A,r:(B-A)/Math.max(A,B,1)};
+}
+function ktcUrl(give,get){
+  const id=a=>a.type==='k'?(D.picks.find(x=>x.n===a.name)||{}).k:player(a.id).k;
+  const g=give.map(id),r=get.map(id);
+  return{url:`https://keeptradecut.com/trade-calculator?var=5&pickVal=0&teamOne=${g.filter(Boolean).join('%7C')}&teamTwo=${r.filter(Boolean).join('%7C')}&format=2&isStartup=0&tep=0`,miss:[...g,...r].some(x=>!x)};
+}
+function sideOpts(t,label){
+  const ps=t.pl.filter(p=>p.v>0).map(p=>`<option value="p:${esc(p.id)}">${esc(p.n)} · ${esc(p.pos)} · ${fmt(p.v)}</option>`).join('');
+  const ks=t.picks.filter(p=>p.v>0).map((p,i)=>`<option value="k:${i}">${p.s} ${ord(p.r)} (#${p.slot}) · ${p.own?'own':'from '+esc(p.from)} · ${fmt(p.v)}</option>`).join('');
+  return `<option value="">${label}</option><optgroup label="Players">${ps}</optgroup><optgroup label="Picks">${ks}</optgroup>`;
+}
+function addFrom(sel,t,side){
+  const v=sel.value;sel.value='';if(!v)return;
+  const [ty,x]=v.split(':');let a;
+  if(ty==='p')a={type:'p',id:x};else a=pickAsset(t.picks[+x]);
+  const key=a.type==='p'?a.id:a.key;
+  if(!side.some(b=>(b.type==='p'?b.id:b.key)===key))side.push(a);
+  trade();
+}
+function listHTML(L,side){
+  return L.map((a,i)=>`<li><span>${esc(aName(a))}<small>${esc(aSub(a))}</small></span><b>${fmt(aVal(a))}</b><button type="button" data-rm="${side}:${i}" aria-label="Remove ${esc(aName(a))}">×</button></li>`).join('')||'<li class="mute">Nothing added yet</li>';
+}
+function trade(){
+  if(!me)return;
+  const pt=LG.teams.find(t=>t.rid===T.partner);
+  $('#partner').innerHTML=LG.teams.filter(t=>t!==me).map(t=>`<option value="${t.rid}">${esc(t.name)}</option>`).join('');
+  if(pt)$('#partner').value=pt.rid;
+  $('#gAdd').innerHTML=sideOpts(me,'+ Add your player or pick');
+  $('#rAdd').innerHTML=pt?sideOpts(pt,'+ Add their player or pick'):'';
+  $('#gList').innerHTML=listHTML(T.give,'g');$('#rList').innerHTML=listHTML(T.get,'r');
+  const e=evalT(T.give,T.get);
+  $('#gTot').textContent=T.give.length?`Raw value ${fmt(e.rA)}`:'';$('#rTot').textContent=T.get.length?`Raw value ${fmt(e.rB)}`:'';
+  const V=$('#verdict');
+  if(!T.give.length&&!T.get.length){V.innerHTML='<b>Build a trade</b><p>Add a player you want to move. Buyers and suggested returns show up on the right.</p>';}
+  else{
+    const r=e.r,head=!T.get.length?'Now pick a return':Math.abs(r)<=.05?'Fair trade':r>0?'You win this trade':'You overpay';
+    const det=!T.get.length?'Add what you want back, or load one of the suggested offers.':Math.abs(r)<=.05?`Within ${fmt(Math.abs(e.d))} after the stud adjustment. Close enough to send.`:r>0?`You come out about ${fmt(e.d)} ahead after the stud adjustment. Expect them to counter.`:`You give up about ${fmt(-e.d)} more than you get. Ask them to add a piece around that value.`;
+    const pos=Math.max(2,Math.min(98,50+r*150));
+    const k=ktcUrl(T.give,T.get);
+    const ri=rosterInfo(me),net=T.get.filter(a=>a.type==='p').length-T.give.filter(a=>a.type==='p').length,need=net-ri.open;
+  const rw=need>0?`<p style="margin-top:6px"><b>Roster check:</b> you'd need to clear ${need} spot${need>1?'s':''}. First to cut: ${ri.cut.slice(0,need+1).map(p=>esc(p.n)).join(', ')}.</p>`:'';
+  V.innerHTML=`<b>${head}</b><p>${det}</p>${rw}${T.get.length?`<div class="meter" aria-hidden="true"><span></span><i style="left:calc(${pos}% - 2px)"></i></div><p class="small">Left: you overpay · Right: you win</p>`:''}<div class="row">${T.get.length?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(k.url)}" target="_blank" rel="noopener">Check in KTC</a>`:''}<button class="btn ghost" type="button" id="tClear">Clear</button></div><p class="small" style="margin-top:8px;opacity:.8">Estimate: bigger single pieces count for more, the way KTC's value adjustment works, but the numbers won't match KTC exactly.${k.miss?' Some pieces aren\'t in KTC and are left out of the link.':''}</p>`;
+    $('#tClear').onclick=()=>{T.give=[];T.get=[];trade()};
+  }
+  partnerPanel();buyers();
+}
+function prof(t,a){
+  const pick=a.type==='k',p=pick?null:player(a.id),peak=p?PEAK[p.pos]||30:0,age=p?.age||0;
+  const kind=pick?'pick':age>=peak-1?'old':age<=24?'young':'prime';
+  return{Contender:{old:1,prime:.9,young:.6,pick:.4},Bubble:{old:.6,prime:.8,young:.8,pick:.6},Rebuilder:{old:.05,prime:.5,young:1,pick:1}}[t.cat][kind];
+}
+function myPref(a){
+  if(a.type==='k')return 1.3;
+  const p=player(a.id),peak=PEAK[p.pos]||30;let s=1;
+  if(p.age&&p.age<=25)s+=.35;if(p.age&&p.age>=peak)s-=.6;
+  if(me.need[p.pos]>=.5)s+=.25;if(p.ppg!=null&&p.prodPct!=null&&p.prodPct>p.valPct)s+=.1;
+  return s;
+}
+function packagesFor(t,give,limit){
+  const gIds=give.filter(a=>a.type==='p').map(a=>a.id),total=give.reduce((s,a)=>s+aVal(a),0);
+  const cand=[...t.pl.filter(p=>p.v>0&&p.v<=total*1.4).map(p=>({type:'p',id:p.id})),...t.picks.filter(p=>p.v>0&&p.v<=total*1.4).map(pickAsset)]
+    .sort((a,b)=>aVal(b)-aVal(a)).slice(0,28);
+  const pk=[];
+  const tryP=L=>{const e=evalT(give,L);if(e.r>=-.08&&e.r<=.15){
+    const pf=L.reduce((s,a)=>s+myPref(a),0)/L.length,ids=L.filter(a=>a.type==='p').map(a=>a.id);
+    const theirNet=gIds.length||ids.length?lineupGain(t,gIds,ids):0,myNet=ids.length?lineupGain(me,ids,gIds):0;
+    const starterCost=ids.filter(i=>t.starters.has(i)).length;
+    pk.push({give,L,e,theirNet,myNet,sc:pf-Math.abs(e.r)*2-(L.length-1)*.05+Math.max(-.4,Math.min(.3,theirNet/20))-(theirNet<0?.3:0)+Math.max(0,myNet)/40-starterCost*.08})}};
+  for(let i=0;i<cand.length;i++){tryP([cand[i]]);for(let j=i+1;j<cand.length;j++)tryP([cand[i],cand[j]])}
+  pk.sort((a,b)=>b.sc-a.sc);
+  const seen=new Set(),top=[];for(const x of pk){const k=x.L.map(aName)[0];if(seen.has(k))continue;seen.add(k);top.push(x);if(top.length>=limit)break}
+  return top;
+}
+const pkgHTML=(x,key)=>`<div class="pkg"><span>${x.give!==T.give?`<span class="mute">Give</span> ${x.give.map(a=>`<b>${esc(aName(a))}</b>`).join(' + ')}<br><span class="mute">Get</span> `:''}${x.L.map(a=>`<b>${esc(aName(a))}</b>`).join(' + ')}<br><span class="mute">${x.L.map(aSub).map(esc).join(' · ')} · ${Math.abs(x.e.r)<=.05?'about even':x.e.r>0?'you win slightly':'you overpay slightly'} · them ${x.theirNet>=0?'+':''}${x.theirNet.toFixed(1)} ppg · you ${x.myNet>=0?'+':''}${x.myNet.toFixed(1)} ppg now</span></span><button type="button" data-pl="${key}">Load</button></div>`;
+function partnerPanel(){
+  const P=$('#psug'),pt=LG.teams.find(t=>t.rid===T.partner);
+  if(!pt||!me){P.innerHTML='';return}
+  const GL=g=>g==='FLEX'?'Flex':g;
+  // their players that fit Dylan's plan
+  const theirs=pt.pl.filter(p=>p.v>=800).map(p=>{const g=lineupGain(me,[p.id]),r=rate(p);return{p,g,sc:myPref({type:'p',id:p.id})+(r.s==='BUY'?.3:0)+Math.max(0,g)/12}}).sort((a,b)=>b.sc-a.sc).slice(0,6);
+  // my players they need
+  const mine=me.pl.filter(p=>p.v>=800&&rate(p).s!=='BLUE CHIP').map(p=>{const g=lineupGain(pt,[p.id]),pr=prof(pt,{type:'p',id:p.id}),sell=myPref({type:'p',id:p.id})<1;return{p,g,sc:Math.max(0,g)/6*pr*(sell?1.5:.7)+(sell?.2:0)}}).filter(x=>x.g>.3).sort((a,b)=>b.sc-a.sc).slice(0,5);
+  // offers
+  let offers=[];
+  if(T.give.length)offers=packagesFor(pt,T.give,4);
+  else for(const x of mine.slice(0,3)){const k=packagesFor(pt,[{type:'p',id:x.p.id}],2);offers.push(...k)}
+  offers=offers.slice(0,5);P._o=offers;
+  const row=(x,side,txt)=>`<div class="pkg"><span><b>${esc(x.p.n)}</b> ${chip(rate(x.p))}<br><span class="mute">${esc(x.p.pos)} · ${esc(x.p.tm||'FA')}${x.p.age?' · '+Math.floor(x.p.age):''} · ${fmt(x.p.v)} · ${txt}</span></span><button type="button" data-padd="${side}:${esc(x.p.id)}">Add</button></div>`;
+  P.innerHTML=`<div class="buyer"><h4>Trading with ${esc(pt.name)} ${catChip(pt.cat)}</h4>${PROF[pt.o]?`<div class="tags">${PROF[pt.o].tags.map(([x,hot])=>`<span class="tag${hot?' hot':''}">${esc(x)}</span>`).join('')}</div>`:''}<p>${pt.weak.length?'Weak at '+pt.weak.map(g=>`${GL(g)} (${pt.gap[g].toFixed(1)} ppg)`).join(', ')+'.':'No weak spots in their lineup.'} Strongest: ${['QB','RB','WR','TE','FLEX'].filter(g=>pt.grpRank[g]<=3).map(GL).join(', ')||'none in the top 3'}.</p>
+  <h5>Ready-made offers</h5>${offers.map((x,i)=>pkgHTML(x,'p'+i)).join('')||'<p class="small mute">No even single or two-piece match. Add players to either side and the verdict updates.</p>'}
+  <h5>Your players they'd want</h5><p class="small mute" style="margin:0">Blue-chip core players are left out unless you add them yourself.</p>${mine.map(x=>row(x,'g',`+${x.g.toFixed(1)} ppg to their lineup`)).join('')||'<p class="small mute">None of your players would start for them.</p>'}
+  <h5>Their players worth asking for</h5>${theirs.map(x=>row(x,'r',x.g>0?`+${x.g.toFixed(1)} ppg to your lineup now`:'depth or future piece')).join('')}</div>`;
+}
+function buyers(){
+  const B=$('#buyers');
+  if(!T.give.length){B.innerHTML='';$('#bNote').textContent='Add a player to "You give" to see buyers and offers.';return}
+  const gv=T.give.map(aVal),poss=T.give.filter(a=>a.type==='p').map(a=>player(a.id).pos);
+  const res=[];
+  for(const t of LG.teams){if(t===me)continue;
+    const need=poss.length?poss.reduce((s,k)=>s+t.need[k],0)/poss.length:.5;
+    const pr=T.give.reduce((s,a)=>s+prof(t,a),0)/T.give.length;
+    const gIds=T.give.filter(a=>a.type==='p').map(a=>a.id),gain=gIds.length?lineupGain(t,gIds):0;
+    const fit=Math.min(1,Math.max(0,gain)/8)*.4*(t.cat==='Rebuilder'?.35:1)+need*.25+pr*.35;
+    const top=packagesFor(t,T.give,3);
+    res.push({t,fit,need,pr,top,gain});
+  }
+  res.sort((a,b)=>b.fit-a.fit);const gIdsAll=T.give.filter(a=>a.type==='p');
+  $('#bNote').textContent='Ranked by how many points a game the trade adds to their best lineup, how weak they are there, and whether their timeline fits. Offers favor young players and picks, avoid gutting their own lineup, and show the change in points a game for both sides.';
+  B.innerHTML=res.slice(0,5).map(({t,need,top,gain})=>{
+    const posTxt=(poss.length?[...new Set(poss)].map(k=>`${k} starters rank ${ord(t.posRank[k])} of ${LG.teams.length}`).join(', '):'')+(gIdsAll.length?`. Adds ${gain.toFixed(1)} points a game to their best lineup`:'')+(t.weak.length?`. Weak at ${t.weak.map(g=>g==='FLEX'?'Flex':g).join(', ')}`:'');
+    const why={Contender:'Chasing a title now, so proven starters are worth more to them than picks.',Bubble:'On the fence. They pay for players who help now and later.',Rebuilder:'Playing for 2028 and beyond. They want youth and picks, not veterans.'}[t.cat];
+    const offers=top.map((x,i)=>pkgHTML(x,`b${t.rid}:${i}`)).join('')||'<p class="small mute">No single player or pair of theirs matches the value. Try adding or removing a piece.</p>';
+    return `<div class="buyer"><h4>${esc(t.name)} ${catChip(t.cat)}</h4><p>${esc(posTxt)}${posTxt?'. ':''}${why}</p>${offers}</div>`;
+  }).join('');
+  B._res=res;
+}
+function rookieTable(){
+  $('#rk').innerHTML=(D.rookiePPG||[]).map((r,i)=>`<tr><td>${Math.floor(i/12)+1}.${String(i%12+1).padStart(2,'0')}</td>${r.map(x=>`<td class="n">${x.toFixed(1)}</td>`).join('')}</tr>`).join('');
+}
+
+/* ---------- roster spots ---------- */
+function rosterInfo(t){
+  const S=LG.settings||{},size=S.roster_size||19,txS=S.taxi_slots||0,irS=S.reserve_slots||0;
+  const tx=t.tx||[],ir=t.ir||[],act=(t.p||[]).filter(i=>!tx.includes(i)&&!ir.includes(i));
+  const okIR=s=>s==='IR'||(s==='Out'&&S.reserve_allow_out)||(s==='Sus'&&S.reserve_allow_sus)||(s==='Doubtful'&&S.reserve_allow_doubtful);
+  const ap=act.map(player),irC=ap.filter(p=>okIR(p.inj)),back=ir.map(player).filter(p=>!p.inj);
+  const txC=ap.filter(p=>p.x===0&&!t.starters.has(p.id)&&POS.includes(p.pos));
+  const cut=ap.filter(p=>!t.starters.has(p.id)&&p.pos!=='K'&&rate(p).s!=='BLUE CHIP'&&!(p.x===0&&tx.length<txS)).map(p=>({p,k:p.v+(p.ppg||0)*120+(p.age&&p.age<=24?800:0)})).sort((a,b)=>a.k-b.k).slice(0,5).map(x=>x.p);
+  return{size,txS,irS,act:act.length,open:size-act.length,tx:tx.length,ir:ir.length,irC,back,txC,cut};
+}
+function rosterCard(){
+  const r=rosterInfo(me),nm=p=>`<button class="lnk" data-id="${esc(p.id)}" style="background:none;border:0;padding:0;font-weight:600;font-size:inherit">${esc(p.n)}</button>`;
+  const tips=[];
+  if(r.back.length)tips.push(`<p><b>Activate from IR:</b> ${r.back.map(nm).join(', ')} ${r.back.length>1?'are':'is'} no longer injured. Sleeper may lock your roster until you move them.</p>`);
+  if(r.irC.length&&r.ir<r.irS)tips.push(`<p><b>Move to IR:</b> ${r.irC.map(p=>`${nm(p)} (${esc(p.inj)})`).join(', ')}. That frees ${Math.min(r.irC.length,r.irS-r.ir)} roster spot${Math.min(r.irC.length,r.irS-r.ir)>1?'s':''}.</p>`);
+  else if(r.irC.length)tips.push(`<p><b>Injured on your active roster:</b> ${r.irC.map(p=>`${nm(p)} (${esc(p.inj)})`).join(', ')}, but your IR is full.</p>`);
+  if(r.txC.length&&r.tx<r.txS)tips.push(`<p><b>Taxi squad:</b> ${r.txC.map(nm).join(', ')} can move to the taxi squad.</p>`);
+  tips.push(`<p><b>First to cut:</b> ${r.cut.map(p=>`${nm(p)} (${fmt(p.v)})`).join(', ')||'nobody obvious'}.</p>`);
+  $('#roster').innerHTML=`<div class="rs"><div><b>${r.act}/${r.size}</b>active roster</div><div><b>${r.tx}/${r.txS}</b>taxi squad</div><div><b>${r.ir}/${r.irS}</b>injured reserve</div></div><p class="small ${r.open>0?'up':'dn'}" style="font-weight:600">${r.open>0?`${r.open} open spot${r.open>1?'s':''}`:r.open===0?'Roster full: any 2-for-1 trade means a cut':'Over the limit by '+(-r.open)}</p><div class="rlist">${tips.join('')}</div>`;
+}
+
+/* ---------- trading partner profiles ---------- */
+function profiles(){
+  const T=LG.trades||[],tn=LG.tn||{},n=LG.teams.length,ownT={};LG.teams.forEach(t=>ownT[t.o]=t);
+  const pv=(s,r)=>{const yr=+s>2026?+s:2027;return pickVal(`${yr} Mid ${ord(r)}`,yr,r)};
+  const pinfo=i=>{const p=D.players[i]?player(i):null;if(p&&p.v)return{n:p.n,v:p.v,age:p.age};const m=tn[i]||D.names[i];return{n:m?m[0]:'Player '+i,v:0,age:m?m[2]:null}};
+  const pr={};
+  for(const t of LG.teams)pr[t.o]={t,n:0,inV:0,outV:0,inAge:[],outAge:[],pkIn:0,pkOut:0,withMe:0,log:[]};
+  for(const x of T){
+    x.owners.forEach((o,k)=>{const P=pr[o];if(!P)return;const rid=x.rids[k];P.n++;
+      if(x.owners.includes(me.o)&&o!==me.o)P.withMe++;
+      const got=[],gave=[];
+      for(const [i,r] of Object.entries(x.adds||{})){const q=pinfo(i);if(r===rid){P.inV+=q.v;if(q.age)P.inAge.push(q.age);got.push(q.n)}}
+      for(const [i,r] of Object.entries(x.drops||{})){const q=pinfo(i);if(r===rid){P.outV+=q.v;if(q.age)P.outAge.push(q.age);gave.push(q.n)}}
+      for(const p of x.picks||[]){const v=pv(p.s,p.r),lab=`${p.s} ${ord(p.r)}`;if(p.to===rid){P.inV+=v;P.pkIn++;got.push(lab)}if(p.from===rid){P.outV+=v;P.pkOut++;gave.push(lab)}}
+      const others=x.owners.filter(z=>z!==o).map(z=>pr[z]?.t.name||'another team');
+      P.log.push({t:x.t,season:x.season,week:x.week,got,gave,with:others.join(' & ')});
+    });
+  }
+  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+  for(const P of Object.values(pr)){
+    const ia=avg(P.inAge),oa=avg(P.outAge),net=P.inV-P.outV,tags=[];
+    if(P.n>=6)tags.push(['Very active trader',1]);else if(P.n>=3)tags.push(['Active trader',0]);else tags.push(['Rarely trades',0]);
+    if(P.pkOut-P.pkIn>=2)tags.push(['Sells picks',1]);if(P.pkIn-P.pkOut>=2)tags.push(['Buys picks',0]);
+    if(ia&&oa&&ia-oa>=1.5)tags.push(['Buys veterans',1]);if(ia&&oa&&oa-ia>=1.5)tags.push(['Buys youth',0]);
+    if(net>=2500)tags.push(['Wins trades on today\'s values',0]);if(net<=-2500)tags.push(['Has overpaid',1]);
+    if(P.withMe)tags.push([`${P.withMe} trade${P.withMe>1?'s':''} with you`,0]);
+    P.tags=tags;P.net=net;P.ia=ia;P.oa=oa;
+    const catW={Contender:1,Bubble:.8,Rebuilder:.25}[P.t.cat];
+    P.score=(Math.min(P.n,8)/8)*.4+(ia&&oa?Math.max(-1,Math.min(1,(ia-oa)/3)):0)*.2+(Math.max(0,P.pkOut-P.pkIn)/4)*.15+(net<0?.1:0)+catW*.25;
+    P.log.sort((a,b)=>b.t-a.t);
+  }
+  return pr;
+}
+let PROF={};
+function profilesCard(){
+  PROF=profiles();const L=Object.values(PROF).filter(P=>P.t!==me).sort((a,b)=>b.score-a.score);
+  if(!(LG.trades||[]).length){$('#profiles').innerHTML='<p class="mute">No trades in this league yet.</p>';return}
+  $('#profiles').innerHTML=L.map((P,i)=>`<div class="prof"><h4>${i<3?`<span class="tag hot" style="margin-right:6px">Message ${i===0?'first':ord(i+1)}</span>`:''}${esc(P.t.name)} ${catChip(P.t.cat)}</h4>
+  <div class="tags">${P.tags.map(([x,hot])=>`<span class="tag${hot?' hot':''}">${esc(x)}</span>`).join('')}</div>
+  <p class="small mute">${P.n} trade${P.n===1?'':'s'} · got ${fmt(P.inV)} for ${fmt(P.outV)} in today's value${P.ia&&P.oa?` · avg age in ${P.ia.toFixed(1)}, out ${P.oa.toFixed(1)}`:''} · picks in ${P.pkIn}, out ${P.pkOut}</p>
+  ${P.log.length?`<details><summary>Trade history</summary><ul>${P.log.map(l=>`<li>${l.season} wk ${l.week}, with ${esc(l.with)}: got ${esc(l.got.join(', ')||'nothing')}; gave ${esc(l.gave.join(', ')||'nothing')}</li>`).join('')}</ul></details>`:''}</div>`).join('');
+}
+
+/* ---------- 2027 rookie draft ---------- */
+let dPos='';
+function dState(){return store.get('ffx-draft-2027')||{}}
+function myDraftPicks(){
+  const n=LG.teams.length;return me.picks.filter(p=>p.s===2027).map(p=>({...p,ov:(p.r-1)*n+p.slot,lab:`${p.r}.${String(p.slot).padStart(2,'0')}`})).sort((a,b)=>a.ov-b.ov);
+}
+function fitScore(x){
+  const w=me.grpRank?{WR:me.grpRank.WR,RB:me.grpRank.RB,TE:me.grpRank.TE}:{},N=LG.teams.length;
+  let adj=0;if(x.pos==='QB')adj=me.grpRank&&me.grpRank.QB<=4?2.5:0;else{const r=w[x.pos]||6;adj=-Math.max(0,(r-N/2))*(x.pos==='TE'?.4:.7)}
+  return x.c+adj;
+}
+function draftTab(){
+  const R=D.rookies2027||[],st=dState(),picks=myDraftPicks(),N=LG.teams.length;
+  const taken=new Set(Object.keys(st));
+  const ranked=R.map(x=>({...x,f:fitScore(x)})),fitOrder=[...ranked].sort((a,b)=>a.f-b.f);fitOrder.forEach((x,i)=>x.fr=i+1);
+  const mineCount=Object.values(st).filter(v=>v==='mine').length,next=picks[mineCount];
+  $('#dPicks').innerHTML=picks.map((p,i)=>`<div${p===next?' class="next"':''}><b>${p.lab}</b>${p.own?'Own':'via '+esc(p.from)}<br>Exp. ${(pickPPG(p,2027)??0).toFixed(1)} → ${(pickPPG(p,2029)??0).toFixed(1)} ppg</div>`).join('')||'<div>No 2027 picks</div>';
+  $('#dPos').innerHTML=['All','QB','RB','WR','TE'].map(p=>`<button type="button" data-dp="${p==='All'?'':p}" aria-pressed="${(p==='All'?'':p)===dPos}">${p}</button>`).join('');
+  $('#dBoard').innerHTML=ranked.filter(x=>!dPos||x.pos===dPos).map((x,i)=>{const s=st[x.n];return `<tr class="${s==='mine'?'mine':s?'taken':''}"><td class="n">${R.indexOf(R.find(r=>r.n===x.n))+1}</td><td>${esc(x.n)}<br><span class="small mute">${esc(x.sch||'')}</span></td><td>${x.pos}</td><td class="n">${x.fr}</td><td class="n">${x.ds||'—'}</td><td class="n">${x.rb||'—'}</td><td>${s?`<button class="dbtn" data-dk="${esc(x.n)}:">Undo</button>`:`<button class="dbtn" data-dk="${esc(x.n)}:t">Taken</button><button class="dbtn" data-dk="${esc(x.n)}:m">Mine</button>`}</td></tr>`}).join('');
+  const avail=fitOrder.filter(x=>!taken.has(x.n));
+  const bestAv=[...ranked].filter(x=>!taken.has(x.n)).sort((a,b)=>a.c-b.c)[0],bestFit=avail[0];
+  const GL={QB:'QB',RB:'RB',WR:'WR',TE:'TE'};
+  $('#dRec').innerHTML=next?`<small class="mute">On the clock next: ${next.lab}</small><b>${bestFit?esc(bestFit.n):'—'}</b><p>${bestFit?`Best fit: ${bestFit.pos}, consensus #${R.indexOf(R.find(r=>r.n===bestFit.n))+1}${me.grpRank&&me.grpRank[bestFit.pos]?`, fills your ${GL[bestFit.pos]} room (${ord(me.grpRank[bestFit.pos])} of ${N})`:''}.`:''} ${bestAv&&bestAv!==bestFit?`Best player on the board regardless of need: ${esc(bestAv.n)} (${bestAv.pos}).`:''} This pick projects about ${(pickPPG(next,2027)??0).toFixed(1)} points a game as a rookie and ${(pickPPG(next,2029)??0).toFixed(1)} by year 3.</p>`:'<small class="mute">Draft day</small><b>All your picks are made</b><p>Reset to plan again.</p>';
+  // likely available: simulate draft to form, others take by consensus, you take by fit
+  const pool=[...ranked].sort((a,b)=>a.c-b.c),gone=new Set(),mp=new Set(picks.map(p=>p.ov));let out='';
+  for(let ov=1;ov<=Math.min(N*3,pool.length);ov++){
+    const avl=pool.filter(x=>!gone.has(x.n));if(!avl.length)break;
+    if(mp.has(ov)){const p=picks.find(q=>q.ov===ov),opts=[...avl].sort((a,b)=>a.f-b.f).slice(0,4);out+=`<p><b>${p.lab}:</b> ${opts.map(x=>`${esc(x.n)} (${x.pos})`).join(', ')}</p>`;gone.add(opts[0].n)}
+    else gone.add(avl[0].n);
+  }
+  $('#dAvail').innerHTML=out||'<p class="mute">No 2027 picks.</p>';
+}
+$('#dPos').onclick=e=>{const b=e.target.closest('[data-dp]');if(!b)return;dPos=b.dataset.dp;draftTab()};
+$('#dBoard').onclick=e=>{const b=e.target.closest('[data-dk]');if(!b)return;const k=b.dataset.dk,i=k.lastIndexOf(':'),n=k.slice(0,i),a=k.slice(i+1),st=dState();if(a==='t')st[n]='taken';else if(a==='m')st[n]='mine';else delete st[n];store.set('ffx-draft-2027',st);draftTab()};
+$('#dReset').onclick=()=>{store.set('ffx-draft-2027',{});draftTab()};
+
+/* ---------- trade grades ---------- */
+function aNow(a){
+  const pv=i=>D.players[i]?player(i).v:0;
+  if(a.p)return pv(a.p);if(a.u)return pv(a.u);
+  const t=LG.teams.find(x=>x.rid===a.o),n=LG.teams.length;
+  return a.s>=2027?slotVal(a.s,a.r,t&&t.slot?t.slot[a.s]||Math.ceil(n/2):Math.ceil(n/2),n):0;
+}
+function aLab(a){
+  const tn=r=>(LG.teams.find(x=>x.rid===r)||{}).name||'Team '+r;
+  if(a.p)return{n:a.p&&D.players[a.p]?player(a.p).n:a.n,sub:a.pos||''};
+  if(a.u)return{n:`${a.s} ${ord(a.r)} → ${a.un}`,sub:`${a.s===2025?'startup':'rookie'} pick ${a.no}${a.b==='proxy'?' · then valued by proxy':''}`};
+  return{n:`${a.s} ${ord(a.r)}${a.s>=2027?'':' (unused)'}`,sub:a.s>=2027?`${tn(a.o)}'s pick`:''};
+}
+function gradeTrades(){
+  const H=(D.tradeHist||[]).filter(()=>LG.id===D.league.id);
+  const eff=(L,top)=>L.reduce((s,v)=>s+v*v/top,0);
+  return H.map(x=>{
+    const sides=x.rids.map(rid=>{const got=x.a.filter(a=>a.to===rid);return{rid,team:LG.teams.find(t=>t.rid===rid),got,then:got.map(a=>a.th||0),now:got.map(aNow)}});
+    const topT=Math.max(1,...sides.flatMap(s=>s.then)),topN=Math.max(1,...sides.flatMap(s=>s.now));
+    for(const s of sides){s.eT=eff(s.then,topT);s.eN=eff(s.now,topN);s.rT=s.then.reduce((a,b)=>a+b,0);s.rN=s.now.reduce((a,b)=>a+b,0)}
+    for(const s of sides){const o=sides.filter(z=>z!==s);s.edgeT=s.eT-o.reduce((a,z)=>a+z.eT,0)/Math.max(1,o.length);s.edgeN=s.eN-o.reduce((a,z)=>a+z.eN,0)/Math.max(1,o.length)}
+    return{...x,sides};
+  });
+}
+const letter=v=>v>=2000?'A+':v>=1000?'A':v>=400?'B':v>-400?'C':v>-1000?'D':'F';
+function gradesTab(){
+  const G=gradeTrades(),S={};
+  for(const t of LG.teams)S[t.rid]={t,n:0,eT:0,eN:0};
+  for(const x of G)for(const s of x.sides){const z=S[s.rid];if(!z)continue;z.n++;z.eT+=s.edgeT;z.eN+=s.edgeN}
+  const L=Object.values(S).sort((a,b)=>b.eN-a.eN);
+  const sg=v=>(v>=0?'+':'')+fmt(v);
+  $('#lb').innerHTML=`<div class="lbr lbh"><span>#</span><span>Team</span><span class="n">Grade and value<br>at time of trade</span><span class="n">Grade and value<br>of trades today</span></div>`+L.map((z,i)=>`<div class="lbr${z.t===me?' me':''}"><span class="mute">${i+1}</span><span><b>${esc(z.t.name)}</b><small>${z.n} trade${z.n===1?'':'s'}${z.n?` · ${z.eN-z.eT>=0?'gained':'lost'} ${fmt(Math.abs(z.eN-z.eT))} in value since`:''}</small></span><span class="gv">${z.n?`<b>${letter(z.eT/z.n)}</b><span class="${cl(z.eT)}">${sg(z.eT)}</span>`:'<span class="mute">No trades</span>'}</span><span class="gv">${z.n?`<b>${letter(z.eN/z.n)}</b><span class="${cl(z.eN)}">${sg(z.eN)}</span>`:''}</span></div>`).join('')+`<p class="small mute">Value is the KTC value a team received minus what it gave up, added across all its trades. Grades use the average per trade: A+ is +2,000 or more, A +1,000, B +400, C within ±400, D −400, F −1,000 or worse.</p>`;
+  const sel=$('#gTeam'),cur=sel.value;
+  sel.innerHTML='<option value="">All teams</option>'+LG.teams.map(t=>`<option value="${t.rid}">${esc(t.name)}</option>`).join('');sel.value=cur||'';
+  let T2=G.filter(x=>!sel.value||x.rids.includes(+sel.value));
+  const so=$('#gSort').value;
+  const swing=x=>Math.max(...x.sides.map(s=>Math.abs(s.edgeN-s.edgeT))),lop=x=>Math.max(...x.sides.map(s=>Math.abs(s.edgeN)));
+  T2.sort(so==='swing'?(a,b)=>swing(b)-swing(a):so==='lop'?(a,b)=>lop(b)-lop(a):(a,b)=>b.t-a.t);
+  $('#tcards').innerHTML=T2.map(x=>{
+    const d=new Date(x.t),wT=[...x.sides].sort((a,b)=>b.edgeT-a.edgeT)[0],wN=[...x.sides].sort((a,b)=>b.edgeN-a.edgeN)[0];
+    const v=(w,e)=>Math.abs(e)<300?'about even':`${esc(w.team?w.team.name:'')} by ${fmt(e)}`;
+    return `<div class="tc"><h4>${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</h4><div class="tsides">${x.sides.map(s=>`<div class="tside2"><b>${esc(s.team?s.team.name:'Team '+s.rid)} got</b><div class="tt small mute" style="font-weight:500"><span></span><span>At trade → Today</span></div><ul>${s.got.map((a,i)=>{const l=aLab(a);return `<li><span>${esc(l.n)}${l.sub?`<br><span class="small mute">${esc(l.sub)}</span>`:''}</span><span>${fmt(s.then[i])} → <b class="${cl(s.now[i]-s.then[i])}">${fmt(s.now[i])}</b></span></li>`}).join('')||'<li><span class="mute">Nothing</span><span></span></li>'}</ul><div class="tt"><span>Total</span><span>${fmt(s.rT)} → ${fmt(s.rN)}</span></div></div>`).join('')}</div>
+    <div class="tv"><span>Value at time of trade: ${v(wT,wT.edgeT)}</span><span>Value of trade today: ${v(wN,wN.edgeN)}</span></div></div>`}).join('')||'<p class="mute">No trades for this team yet.</p>';
+}
+$('#gTeam').onchange=gradesTab;$('#gSort').onchange=gradesTab;
+let fSeason=2029;
+function future(){
+  const T=LG.teams,s=fSeason,po=LG.playoffs||6,n=T.length;
+  $('#fSeg').innerHTML=[2027,2028,2029].map(y=>`<button type="button" data-fs="${y}" aria-pressed="${y===s}">${y}</button>`).join('');
+  const L=[...T].sort((a,b)=>b.fut[s]-a.fut[s]),mx=Math.max(...L.map(t=>t.fut[s]),1);
+  $('#fBars').innerHTML=L.map((t,i)=>`${i===po?'<div class="pline"><span>Playoff line</span></div>':''}<div class="fr${t===me?' me':''}"><span class="mute">${i+1}</span><span class="nm">${esc(t.name)}</span><i style="width:${(t.fut[s]/mx*100).toFixed(1)}%"></i><span class="num">${t.fut[s].toFixed(1)}</span></div>`).join('');
+  const rk=L.indexOf(me)+1,gap=L[0]===me?0:L[0].fut[s]-me.fut[s],line=L[po-1]?L[po-1].fut[s]:0,out=L[po]?L[po].fut[s]:0;
+  const head=rk===1?'Projected favorite':rk<=Math.ceil(po/2)?'Projected contender':rk<=po?'Projected playoff team':'Projected to miss';
+  const det=rk<=po?`${ord(rk)} of ${n} at ${me.fut[s].toFixed(1)} points a game, ${(me.fut[s]-out).toFixed(1)} above the first team out.${gap>0?` ${gap.toFixed(1)} behind ${L[0].name} for the top spot.`:''}`:`${ord(rk)} of ${n}. You need about ${(line-me.fut[s]+.1).toFixed(1)} more points a game to reach the playoff line.`;
+  $('#fMe').innerHTML=`<small class="mute">${s} outlook</small><b>${head}</b><p>${esc(det)}</p>`;
+  const sl=slotsOf(LG.slots),lab=[...sl.fixed,...Array(sl.flex).fill('Flex'),...Array(sl.sf).fill('Superflex')];
+  $('#fLuT').textContent=`Your projected ${s} lineup`;
+  $('#fLu').innerHTML=me.futLu[s].map((x,i)=>`<tr><td>${lab[i]||''}</td><td>${x.p.id?`<button class="lnk" data-id="${esc(x.p.id)}">${esc(x.p.n)}</button>`:`<i>${esc(x.p.n)}</i>`}</td><td class="n">${x.p.age?Math.floor(x.p.age+(s-2026)):''}</td><td class="n">${x.x.toFixed(1)}</td></tr>`).join('');
+}
+$('#fSeg').onclick=e=>{const b=e.target.closest('[data-fs]');if(!b)return;fSeason=+b.dataset.fs;future()};
+function draftOrder(){
+  $('#dorder').innerHTML=[...LG.teams].sort((a,b)=>a.slot[2028]-b.slot[2028]).map(t=>`<tr${t===me?' class="me"':''}><td>${esc(t.name)}</td><td class="n">${t.nowPPG.toFixed(1)}</td><td class="n">#${t.slot[2027]}</td><td class="n">${t.projPPG[2027].toFixed(1)}</td><td class="n"><b>#${t.slot[2028]}</b></td><td class="n">${t.projPPG[2028].toFixed(1)}</td><td class="n"><b>#${t.slot[2029]}</b></td></tr>`).join('');
+}
+function leagueMap(){
+  const n=LG.teams.length;
+  $('#lmap').innerHTML=[...LG.teams].sort((a,b)=>({Contender:0,Bubble:1,Rebuilder:2}[a.cat]-{Contender:0,Bubble:1,Rebuilder:2}[b.cat])||b.w-a.w).map(t=>{
+    const wk=t.weak.length?t.weak.map(g=>`${g==='FLEX'?'Flex':g} (${t.gap[g].toFixed(1)})`).join(', '):'None';
+    return `<tr${t===me?' class="me"':''}><td>${esc(t.name)}</td><td>${catChip(t.cat)}</td><td class="n">${t.w}-${t.l}</td>${['QB','RB','WR','TE','FLEX'].map(k=>`<td class="n ${t.posRank[k]>n-4?'weak':t.posRank[k]<=3?'strong':''}">${t.posRank[k]}</td>`).join('')}<td>${wk}</td></tr>`}).join('');
+}
+$('#gAdd').onchange=()=>addFrom($('#gAdd'),me,T.give);
+$('#rAdd').onchange=()=>{const pt=LG.teams.find(t=>t.rid===T.partner);if(pt)addFrom($('#rAdd'),pt,T.get)};
+$('#partner').onchange=()=>{T.partner=+$('#partner').value;T.get=[];trade()};
+document.addEventListener('click',e=>{
+  const rm=e.target.closest('[data-rm]');if(rm){const [s,i]=rm.dataset.rm.split(':');(s==='g'?T.give:T.get).splice(+i,1);trade();return}
+  const pl=e.target.closest('[data-pl]');if(pl){const k=pl.dataset.pl;let x,rid;
+    if(k[0]==='p'){x=$('#psug')._o[+k.slice(1)];rid=T.partner}else{const [r,i]=k.slice(1).split(':').map(Number);const b=$('#buyers')._res.find(z=>z.t.rid===r);x=b&&b.top[i];rid=r}
+    if(!x)return;T.partner=rid;T.give=x.give.slice();T.get=x.L.slice();trade();$('#verdict').scrollIntoView({behavior:'smooth',block:'center'});return}
+  const pa=e.target.closest('[data-padd]');if(pa){const [s,id]=pa.dataset.padd.split(':');const L=s==='g'?T.give:T.get;if(!L.some(a=>a.id===id))L.push({type:'p',id});trade();return}
+});
+$('#sTrade').onclick=()=>{
+  if(!cur)return;const o=ownerOf[cur.id];
+  if(o===me){if(!T.give.some(a=>a.id===cur.id))T.give.push({type:'p',id:cur.id})}
+  else if(o){if(T.partner!==o.rid){T.partner=o.rid;T.get=[]}if(!T.get.some(a=>a.id===cur.id))T.get.push({type:'p',id:cur.id})}
+  closeP();location.hash='#trade';trade();
+};
+
+/* ---------- player sheet ---------- */
+let cur=null;
+function openP(id){
+  const p=player(id),r=rate(p),o=ownerOf[id];cur=p;
+  $('#sName').textContent=p.n;
+  $('#sMeta').textContent=`${p.pos} · ${p.tm||'FA'}${p.age?' · age '+p.age:''} · ${o?'Owned by '+o.name:'Free agent'}${p.r?' · KTC #'+p.r+' overall, '+p.pos+p.pr:''}`;
+  $('#sPrice').innerHTML=`<b>${p.v?fmt(p.v):'—'}</b><span class="${cl(p.ch30)}">${pct(p.ch30)} 30 days</span><span class="${cl(p.ch6)}">${pct(p.ch6)} since late June</span>${chip(r)}`;
+  $('#sWhy').textContent=r.t;
+  $('#sTrade').hidden=!o||!p.v;$('#sTrade').textContent=o===me?'Shop him in the trade analyzer':`Ask ${o?o.name:''} for him in a trade`;
+  const s=p.s,st=[];
+  if(s){st.push(['Games',s[0]],['PPR pts/game',p.ppg.toFixed(1)]);
+    if(p.pos!=='QB')st.push(['Targets/game',(s[2]/s[0]).toFixed(1)],['Carries/game',(s[3]/s[0]).toFixed(1)]);else st.push(['Pass yds/game',Math.round(s[9]/s[0])],['Rush yds/game',Math.round(s[7]/s[0])]);
+    if(s[5])st.push(['Snap share',Math.round(s[4]/s[5]*100)+'%']);
+    if(p.ppgRank)st.push([p.pos+' scoring rank',ord(p.ppgRank)]);}
+  $('#sStats').innerHTML=st.map(x=>`<div><b>${esc(x[1])}</b>${esc(x[0])}</div>`).join('')||'<div>No 2026 stats yet</div>';
+  $('#sFoot').textContent=`Weekly KeepTradeCut ${D.fmt||'superflex'} values since ${D.histStart}. Stats: Sleeper 2026 regular season.`;
+  $('#sheet').hidden=false;$('#sX').focus();requestAnimationFrame(draw);
+}
+function draw(){
+  const svg=$('#chart');if(!cur||$('#sheet').hidden)return;
+  const h=cur.h||[],W=svg.clientWidth||600,H=190,pl=46,pb=22,pt=10;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(h.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">No price history</text>`;return}
+  let a=Math.min(...h),b=Math.max(...h);const pad=(b-a)*.15||100;a-=pad;b+=pad;
+  const X=i=>pl+i/(h.length-1)*(W-pl-8),Y=v=>pt+(1-(v-a)/(b-a))*(H-pt-pb);
+  const up=h[h.length-1]>=h[0],c=up?'var(--up)':'var(--dn)';
+  const line=h.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const t0=new Date(D.histStart+'T12:00:00');let lab='';let lastM=-1;
+  h.forEach((v,i)=>{const d=new Date(t0.getTime()+i*7*864e5);if(d.getMonth()!==lastM&&X(i)>pl+10&&X(i)<W-30){lastM=d.getMonth();lab+=`<text x="${X(i)}" y="${H-4}" font-size="12" fill="var(--mute)" text-anchor="middle">${d.toLocaleString('en-US',{month:'short'})}</text>`}else if(d.getMonth()!==lastM)lastM=d.getMonth()});
+  const gy=[a+pad,(a+b)/2,b-pad].map(v=>`<line x1="${pl}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" font-size="12" fill="var(--mute)" text-anchor="end">${fmt(v)}</text>`).join('');
+  svg.innerHTML=gy+lab+`<polygon points="${X(0)},${H-pb} ${line} ${X(h.length-1)},${H-pb}" fill="${c}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="${X(h.length-1)}" cy="${Y(h[h.length-1])}" r="4" fill="${c}"/>`;
+}
+const ro=new ResizeObserver(draw);ro.observe($('#chart'));
+function closeP(){$('#sheet').hidden=true;cur=null}
+$('#sX').onclick=closeP;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeP()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeP()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&!b.closest('#sheet'))openP(b.dataset.id)});
+
+/* ---------- views ---------- */
+function route(){
+  const v=(location.hash||'#portfolio').slice(1);view=['portfolio','market','trade','grades','draft','future','wrapped'].includes(v)?v:'portfolio';
+  for(const k of ['portfolio','market','trade','grades','draft','future','wrapped'])$('#v-'+k).hidden=k!==view;
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- filters ---------- */
+$('#posF').innerHTML=['All',...POS].map(p=>`<button type="button" data-p="${p==='All'?'':p}" aria-pressed="${p==='All'}">${p}</button>`).join('');
+$('#posF').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#posF').dataset.v=b.dataset.p;$('#posF').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));market()};
+$('#q').oninput=()=>market();$('#own').onchange=market;$('#sort').onchange=market;
+$('#team').onchange=()=>{me=LG.teams.find(t=>String(t.rid)===$('#team').value);store.set('ffx-team-'+LG.id,me.rid);renderAll()};
+
+/* ---------- loading ---------- */
+const msg=t=>$('#lstat').textContent=t;
+function setLeague(lg){LG=lg;P_reset();teamOptions();renderAll();msg(`${lg.name} · ${lg.teams.length} teams · ${lg.src}. Prices from KeepTradeCut, ${D.ktcAsof||D.asof}.`)}
+function P_reset(){for(const p of Object.values(P))delete p.r_}
+/* ---------- live data: Sleeper + KeepTradeCut ---------- */
+const NM=s=>(s||'').toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').replace(/[^a-z]/g,'');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const SLEEPER='https://api.sleeper.app/v1';
+const FRESH=60*60*1000;            // reuse a league's data for an hour before pulling it again
+const api=async u=>{const r=await fetch(u);if(!r.ok){let e='';try{e=(await r.json()).error}catch(x){}throw new Error(e||u+' answered '+r.status)}return r.json()};
+// Sleeper allows browser calls; if that fails (network, ad blocker), go through our own /api/sleeper.
+const sl=async path=>{try{return await api(SLEEPER+path)}catch(e){return api('/api/sleeper?path='+encodeURIComponent(path))}};
+const STEP=7*86400e3;
+const at=(h,start,t)=>{if(!h||!h.length||!start)return 0;const i=Math.floor((t-new Date(start+'T00:00:00').getTime())/STEP);return i<0?0:h[Math.min(i,h.length-1)]||0};
+
+async function buildPack(id){
+  msg('Pulling your league from Sleeper…');
+  const lg=await sl(`/league/${id}`);
+  if(!lg||!lg.league_id)throw new Error('Sleeper doesn\'t know that league ID.');
+  const rp=lg.roster_positions||[];
+  const sf=rp.includes('SUPER_FLEX')||rp.filter(x=>x==='QB').length>1;
+  msg('Pulling rosters, KeepTradeCut values and player data…');
+  const [us,ro,tp,ktc,pdb,st,fix]=await Promise.all([
+    sl(`/league/${id}/users`),sl(`/league/${id}/rosters`),sl(`/league/${id}/traded_picks`),
+    api('/api/ktc').catch(e=>({error:e.message})),
+    api('/api/players').catch(()=>({players:{}})),
+    api('/api/stats?season='+lg.season).catch(()=>({stats:{}})),
+    api('static.json').catch(()=>({}))]);
+  if(ktc.error)throw new Error('KeepTradeCut values didn\'t load ('+ktc.error+').');
+  const names=pdb.players||{};
+  const played=Math.max(0,...ro.map(r=>(r.settings?.wins||0)+(r.settings?.losses||0)+(r.settings?.ties||0)));
+
+  msg('Pulling weekly scores, trades and drafts…');
+  const weeks=[...Array(Math.min(18,played+1)).keys()].map(i=>i+1);
+  const leagues=[[id,lg.season,ro],...(lg.previous_league_id&&lg.previous_league_id!=='0'?[[lg.previous_league_id,String(+lg.season-1),null]]:[])];
+  const [wk,hist]=await Promise.all([
+    Promise.all(weeks.map(w=>sl(`/league/${id}/matchups/${w}`).then(m=>(m||[]).map(x=>[x.roster_id,x.matchup_id,x.points||0])).catch(()=>[]))),
+    Promise.all(leagues.map(async([lid,season,rr])=>{
+      try{rr=rr||await sl(`/league/${lid}/rosters`)}catch(e){return{trades:[],drafts:[]}}
+      const own={};(rr||[]).forEach(r=>own[r.roster_id]=r.owner_id);
+      const tx=await Promise.all([...Array(19).keys()].map(w=>sl(`/league/${lid}/transactions/${w}`).catch(()=>[])));
+      const trades=tx.flat().filter(x=>x&&x.type==='trade'&&x.status==='complete').map(x=>({season,t:x.status_updated||x.created,rids:x.roster_ids,owners:x.roster_ids.map(r=>own[r]),adds:x.adds||{},drops:x.drops||{},picks:(x.draft_picks||[]).map(p=>({s:p.season,r:p.round,orig:p.roster_id,from:p.previous_owner_id,to:p.owner_id}))}));
+      let drafts=[];
+      try{const ds=await sl(`/league/${lid}/drafts`);drafts=await Promise.all((ds||[]).filter(d=>d.status==='complete').map(async d=>({season:d.season,s2r:d.slot_to_roster_id||{},picks:await sl(`/draft/${d.draft_id}/picks`).catch(()=>[]),teams:d.settings?.teams||12})))}catch(e){}
+      return{trades,drafts};
+    }))]);
+  const trades=hist.flatMap(h=>h.trades).sort((a,b)=>a.t-b.t),drafts=hist.flatMap(h=>h.drafts);
+
+  // Price every KTC player and match them to Sleeper IDs by name and position.
+  const idx={},add=(i,nm,pos)=>{const k=NM(nm)+'|'+pos;(idx[k]=idx[k]||[]).push(i)};
+  for(const [i,m] of Object.entries(names))add(i,m[0],m[1]);
+  const owned=new Set(ro.flatMap(r=>r.players||[]));
+  const players={},picks=[];let histStart=null;
+  for(const k of ktc.players||[]){
+    const s=(sf?k.sf:k.oq)||k.sf||{};
+    if(k.pos==='RDP'){picks.push({n:k.n,v:s.v,h:s.h||[],k:k.id});continue}
+    if(!histStart&&s.hs&&s.h&&s.h.length>20)histStart=s.hs;
+    let ids=idx[NM(k.n)+'|'+k.pos]||Object.keys(idx).filter(x=>x.startsWith(NM(k.n)+'|')).flatMap(x=>idx[x]);
+    ids=[...ids].sort((a,b)=>(owned.has(b)?1:0)-(owned.has(a)?1:0));
+    const pid=ids[0]||'k'+NM(k.n),nm=names[pid];
+    players[pid]={n:k.n,pos:k.pos,tm:(nm&&nm[2])||k.tm,age:k.age,v:s.v||0,r:s.r,pr:s.pr,h:s.h||[],k:k.id,x:nm?nm[4]:null,inj:nm?nm[5]:''};
+  }
+  histStart=histStart||(ktc.players||[]).map(k=>(sf?k.sf:k.oq)?.hs).find(Boolean)||today();
+  for(const i of owned)if(!players[i]&&names[i])players[i]={n:names[i][0],pos:names[i][1],tm:names[i][2],age:names[i][3],v:0,h:[],x:names[i][4],inj:names[i][5]};
+  for(const [i,s] of Object.entries(st.stats||{}))if(players[i])players[i].s=s;
+
+  // Trade history, valued at the time of each trade and today.
+  const pickAt=(s,r,t)=>{const p=picks.find(x=>x.n===`${s} Mid ${ord(r)}`);return p?at(p.h,histStart,t):0};
+  const draftOf=s=>drafts.find(d=>String(d.season)===String(s));
+  const tradeHist=trades.map(x=>{
+    const a=[];
+    for(const [pid,to] of Object.entries(x.adds)){const p=players[pid];a.push({to,from:x.drops[pid],p:pid,pos:p?p.pos:(names[pid]||[])[1],n:p?p.n:(names[pid]||[])[0],th:p?at(p.h,histStart,x.t):0})}
+    for(const p of x.picks){
+      const it={to:p.to,from:p.from,s:+p.s,r:p.r,o:p.orig,th:pickAt(p.s,p.r,x.t),b:'pick'};
+      const d=draftOf(p.s);
+      if(d){const slot=Object.entries(d.s2r).find(([,rid])=>rid===p.orig)?.[0];
+        const dp=slot&&(d.picks||[]).find(z=>z.round===p.r&&String(z.draft_slot)===String(slot));
+        if(dp&&dp.player_id){it.u=dp.player_id;it.un=players[dp.player_id]?.n||(names[dp.player_id]||[])[0]||((dp.metadata?.first_name||'')+' '+(dp.metadata?.last_name||'')).trim();it.no=`${dp.round}.${String(dp.draft_slot).padStart(2,'0')}`}}
+      a.push(it);
+    }
+    return{lg:x.season,t:x.t,rids:x.rids,owners:x.owners,a};
+  });
+  const tn={};for(const x of trades)for(const i of Object.keys(x.adds)){const m=names[i];if(m)tn[i]=[m[0],m[1],m[3]]}
+
+  const S=lg.settings||{};
+  const league={id,name:lg.name,season:lg.season,settings:{playoff_week_start:S.playoff_week_start,playoff_teams:S.playoff_teams,draft_rounds:S.draft_rounds||3,taxi_slots:S.taxi_slots,taxi_years:S.taxi_years,reserve_slots:S.reserve_slots,reserve_allow_out:S.reserve_allow_out,reserve_allow_sus:S.reserve_allow_sus,reserve_allow_doubtful:S.reserve_allow_doubtful,roster_size:rp.length},trades,tn,roster_positions:rp,total_rosters:lg.total_rosters,
+    users:us.map(u=>({id:u.user_id,dn:u.display_name,tn:u.metadata?.team_name||''})),
+    rosters:ro.map(r=>{const t=r.settings||{};return{rid:r.roster_id,o:r.owner_id,p:r.players||[],s:r.starters||[],tx:r.taxi||[],ir:r.reserve||[],w:t.wins||0,l:t.losses||0,pf:(t.fpts||0)+(t.fpts_decimal||0)/100,pa:(t.fpts_against||0)+(t.fpts_against_decimal||0)/100,mx:(t.ppts||0)+(t.ppts_decimal||0)/100}}),tp,wk};
+  const nm2={};for(const [i,m] of Object.entries(names))nm2[i]=[m[0],m[1],m[2],m[3]];
+  return{t:Date.now(),asof:today(),ktcAsof:ktc.asof||today(),fmt:sf?'superflex':'1QB',histStart,histStepDays:7,players,picks,names:nm2,league,tradeHist,
+    statsCols:fix.statsCols||['gp','pts_ppr','tgt','att','snp','tm_snp','rec','rush_yd','rec_yd','pass_yd'],rookiePPG:fix.rookiePPG||null,rookies2027:fix.rookies2027||[]};
+}
+
+function applyPack(pk){
+  D={...pk};document.querySelectorAll('.fmtx').forEach(e=>e.textContent=pk.fmt||'superflex');P={};ranks();fitPPG();tape();
+  $('#lid').value=pk.league.id;
+  LG=fromSnapshot();P_reset();teamOptions();renderAll();
+  const age=Math.round((Date.now()-pk.t)/60000);
+  msg(`${LG.name} · ${LG.teams.length} teams · ${pk.fmt} values from KeepTradeCut, ${pk.ktcAsof}. Sleeper data ${age<2?'just now':age<60?age+' min ago':new Date(pk.t).toLocaleString()}.`);
+}
+// Keep only the newest few leagues in this browser so storage doesn't fill up.
+function savePack(pk){
+  try{
+    const ids=(store.get('ffx-ids')||[]).filter(x=>x!==pk.league.id);ids.unshift(pk.league.id);
+    for(const old of ids.slice(3))localStorage.removeItem('ffx-pack-'+old);
+    localStorage.setItem('ffx-pack-'+pk.league.id,JSON.stringify(pk));store.set('ffx-ids',ids.slice(0,3));
+  }catch(e){}
+}
+let busy=false;
+async function load(id,force){
+  if(busy)return;
+  const cachedPk=store.get('ffx-pack-'+id);
+  if(cachedPk&&cachedPk.league)applyPack(cachedPk);
+  if(cachedPk&&!force&&Date.now()-cachedPk.t<FRESH)return;
+  busy=true;$('#upd').disabled=true;
+  try{const pk=await buildPack(id);savePack(pk);applyPack(pk);history.replaceState(null,'','?league='+id+location.hash)}
+  catch(e){msg((cachedPk?'Showing saved data. ':'')+'Couldn\'t update: '+(e.message||e))}
+  busy=false;$('#upd').disabled=false;
+}
+const okId=id=>/^\d{6,25}$/.test(id);
+$('#lf').onsubmit=e=>{e.preventDefault();const id=$('#lid').value.trim();if(!okId(id)){msg('That doesn\'t look like a Sleeper league ID. It\'s the long number in your league\'s web address.');return}store.set('ffx-last',id);load(id)};
+$('#upd').onclick=()=>{const id=$('#lid').value.trim();if(!okId(id)){msg('Enter your Sleeper league ID first.');return}load(id,true)};
+
+(async()=>{
+  route();
+  const q=new URLSearchParams(location.search).get('league');
+  const id=okId(q||'')?q:store.get('ffx-last');
+  if(!id){$('#greet').textContent='Your Sleeper league, priced like a stock market. Enter your league ID to open the trading floor.';msg('Find your league ID in the Sleeper web address: sleeper.com/leagues/<this number>/team');$('#lid').focus();return}
+  $('#lid').value=id;store.set('ffx-last',id);load(id);
+})();
+}
+</script>
+</body>
+</html>

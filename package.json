@@ -1,0 +1,13 @@
+{
+  "name": "dynasty-exchange",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A dynasty fantasy football stock market for any Sleeper league, priced with KeepTradeCut values.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
